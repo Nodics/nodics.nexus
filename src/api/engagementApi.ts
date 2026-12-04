@@ -49,13 +49,9 @@ function testimonial(value: unknown): NexusTestimonial | undefined {
   const quote = text(input.publicText);
   if (!quote) return undefined;
   const name = text(attribution.name, 'Nodics customer');
-  const avatarReferenceImageCode =
-    text(input.avatarReferenceImageCode) ||
-    text(attribution.avatarReferenceImageCode) ||
-    testimonialAvatarCode(name);
+  const avatarReferenceImageCode = text(attribution.avatarReferenceImageCode);
   return {
     avatarAlt:
-      text(input.avatarAlt) ||
       text(attribution.avatarAlt) ||
       (avatarReferenceImageCode ? `Illustrative portrait of ${name}` : ''),
     avatarReferenceImageCode,
@@ -66,14 +62,6 @@ function testimonial(value: unknown): NexusTestimonial | undefined {
       text(attribution.organization, 'Verified voice'),
     ),
   };
-}
-
-function testimonialAvatarCode(name: string): string {
-  const normalized = name.trim().toLowerCase();
-  if (normalized === 'aarohi mehta') return 'nexusTestimonialAarohi';
-  if (normalized === 'marcus reed') return 'nexusTestimonialMarcus';
-  if (normalized === 'daniel kim') return 'nexusTestimonialDaniel';
-  return '';
 }
 
 function fieldsFromStructure(

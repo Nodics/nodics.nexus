@@ -13,7 +13,8 @@ export interface NodicsClientInput {
   readonly signal?: AbortSignal;
 }
 
-function correlationId(): string {
+/** Allocates a fresh browser operation identity for an independent request. */
+export function nexusRequestId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
     return `nexus-${crypto.randomUUID()}`;
   return `nexus-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -50,7 +51,7 @@ export async function requestNodicsJson<T>(
         headers: {
           Accept: 'application/json',
           'x-correlation-id':
-            input.headers?.['x-correlation-id'] || correlationId(),
+            input.headers?.['x-correlation-id'] || nexusRequestId(),
           'x-enterprise-code': input.enterpriseCode,
           ...(input.body === undefined
             ? {}

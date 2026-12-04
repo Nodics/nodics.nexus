@@ -1,3 +1,4 @@
+import { PublicationImage } from '../cms/PublicationImage';
 import { useState } from 'react';
 import { nexusUi } from '../runtime/nexusUi';
 import { mediaImageSource } from '../cms/referenceImages';
@@ -28,7 +29,7 @@ function FeaturedImage({
           {alt ? <span>{alt}</span> : null}
         </figcaption>
       ) : (
-        <img
+        <PublicationImage
           src={source}
           alt={alt}
           loading="lazy"
@@ -146,7 +147,7 @@ export function EditorialArticleView({
             ) : null}
             {text(p, 'author') ? (
               <div>
-                <dt>{ui.rtl ? 'الكاتب' : 'Owner'}</dt>
+                <dt>{ui.rtl ? 'الكاتب' : 'Author'}</dt>
                 <dd>{text(p, 'author')}</dd>
               </div>
             ) : null}

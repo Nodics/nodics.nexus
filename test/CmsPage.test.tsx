@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { NexusRuntimeConfigContext } from '../src/runtime/NexusRuntimeConfigContext';
+import { CmsComponentRenderer } from '../src/cms/RendererRegistry';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CmsPage } from '../src/app/CmsPage';
 import type {
@@ -407,6 +409,142 @@ describe('Nexus CMS page', () => {
       );
       expect(screen.getByText('CMS-owned shell summary')).toBeInTheDocument();
       expect(screen.queryByText(/Unsupported content renderer/i)).toBeNull();
+    },
+  );
+});
+
+describe('published contact and testimonial intake', () => {
+  it('renders Arabic private testimonial fields and receipt in the visitor locale', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async (url) =>
+        new Response(
+          JSON.stringify({
+            result: String(url).endsWith('/public/testimonial-candidates')
+              ? { referenceCode: 'browser-receipt' }
+              : { structure: { fields: [] } },
+          }),
+        ),
+    );
+    const component = cmsComponent(
+      'nexusContactContent',
+      'nexus.component.contact',
+      { heading: 'عنوان منشور', testimonialHeading: 'مشاركة تجربة' },
+      0,
+    );
+    const { container } = render(
+      <NexusRuntimeConfigContext.Provider
+        value={{
+          config: {
+            ...config,
+            defaultLocale: 'ar',
+            endpoints: {
+              ...config.endpoints,
+              engagement: 'http://localhost:4300/nodics/engagement',
+            },
+          },
+          mapping,
+        }}
+      >
+        <CmsComponentRenderer component={component} channel="web" />
+      </NexusRuntimeConfigContext.Provider>,
+    );
+    const form = container.querySelector<HTMLFormElement>(
+      '.contact-testimonial-form',
+    )!;
+    expect(screen.getByRole('textbox', { name: 'الاسم' })).toBeVisible();
+    expect(
+      screen.getByRole('textbox', { name: 'البريد الإلكتروني للعمل' }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'مشاركة تجربتك' })).toBeVisible();
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'تجربتك مع Nodics' }),
+      { target: { value: 'تجربة اختبار خاصة' } },
+    );
+    fireEvent.submit(form);
+    await waitFor(() =>
+      expect(form).toHaveTextContent(
+        'شكرًا لك. استلمنا شهادتك للمراجعة. المرجع: browser-receipt',
+      ),
+    );
+  });
+
+  it.each([
+    ['.contact-form', 'message', '/public/contact-submissions'],
+    [
+      '.contact-testimonial-form',
+      'testimonial',
+      '/public/testimonial-candidates',
+    ],
+  ])(
+    'keeps an uncertain retry tied to its original submission in %s',
+    async (selector, fieldName, endpoint) => {
+      const submissions: string[] = [];
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+        if (String(url).endsWith(endpoint)) {
+          submissions.push(
+            new Headers(init?.headers).get('idempotency-key') || '',
+          );
+          if (submissions.length === 1)
+            throw new Error('Acknowledgment interrupted');
+          return new Response(
+            JSON.stringify({ result: { referenceCode: 'accepted' } }),
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            result: { code: 'contact', structure: { fields: [] } },
+          }),
+        );
+      });
+      const component = cmsComponent(
+        'nexusContactContent',
+        'nexus.component.contact',
+        {
+          heading: 'Published heading',
+          body: 'Published body',
+          testimonialHeading: 'Published testimonial form',
+          formFields: [
+            { name: 'message', label: 'Your message', multiline: true },
+          ],
+        },
+        0,
+      );
+      const { container } = render(
+        <NexusRuntimeConfigContext.Provider
+          value={{
+            config: {
+              ...config,
+              endpoints: {
+                ...config.endpoints,
+                engagement: 'http://localhost:4300/nodics/engagement',
+              },
+            },
+            mapping,
+          }}
+        >
+          <CmsComponentRenderer component={component} channel="web" />
+        </NexusRuntimeConfigContext.Provider>,
+      );
+      expect(
+        screen.getByRole('heading', { name: 'Published heading' }),
+      ).toBeVisible();
+      const form = container.querySelector<HTMLFormElement>(selector)!;
+      const field = form.querySelector<HTMLTextAreaElement>(
+        `[name="${fieldName}"]`,
+      )!;
+      fireEvent.change(field, { target: { value: 'Original request' } });
+      fireEvent.submit(form);
+      await waitFor(() =>
+        expect(form).toHaveTextContent(/submission is not available/i),
+      );
+      fireEvent.submit(form);
+      await waitFor(() => expect(form).toHaveTextContent('accepted'));
+      fireEvent.change(field, { target: { value: 'Next request' } });
+      fireEvent.submit(form);
+      await waitFor(() => expect(submissions).toHaveLength(3));
+      expect(submissions[0]).toBeTruthy();
+      expect(submissions[0]).toBe(submissions[1]);
+      expect(submissions[2]).not.toBe(submissions[0]);
     },
   );
 });

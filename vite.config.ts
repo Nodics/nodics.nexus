@@ -105,8 +105,13 @@ function runtimePlugin(config: NexusRuntimeConfig): Plugin {
 export default defineConfig(({ mode }) => {
   const env = resolveNexusEnv(loadEnv(mode, process.cwd(), ''));
   const config = buildRuntimeConfig(env);
-  const host = required(env, 'NEXUS_DEV_HOST');
-  const port = positive(env, 'NEXUS_DEV_PORT');
+  const launchEnv = {
+    ...env,
+    NEXUS_VITE_HOST: env.NEXUS_VITE_HOST ?? env.NEXUS_DEV_HOST,
+    NEXUS_VITE_PORT: env.NEXUS_VITE_PORT ?? env.NEXUS_DEV_PORT,
+  };
+  const host = required(launchEnv, 'NEXUS_VITE_HOST');
+  const port = positive(launchEnv, 'NEXUS_VITE_PORT');
   const strictPort = bool(env, 'NEXUS_STRICT_PORT');
   return {
     plugins: [react(), runtimePlugin(config)],

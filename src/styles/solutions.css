@@ -237,7 +237,7 @@
   text-decoration: none;
 }
 .solutions-jump-nav a span:first-child {
-  color: #817137;
+  color: var(--gold-text);
   font-size: 0.7rem;
 }
 .solutions-jump-nav a:hover {

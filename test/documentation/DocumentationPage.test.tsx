@@ -51,6 +51,148 @@ describe('Nexus documentation page', () => {
     vi.mocked(resolveCmsPage).mockReset();
   });
 
+  it('retries the public API reader without granting an execution action', async () => {
+    const { ReadOnlyApiReference } = await vi.importActual<
+      typeof import('../../src/documentation/ReadOnlyApiReference')
+    >('../../src/documentation/ReadOnlyApiReference');
+    const read = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          openapi: '3.0.0',
+          info: { title: 'Local API', version: '1.0.0' },
+          paths: {},
+        }),
+      );
+    vi.stubGlobal('fetch', read);
+    try {
+      render(<ReadOnlyApiReference config={config} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+      expect(
+        await screen.findByRole('heading', { name: 'Local API' }),
+      ).toBeVisible();
+      expect(read).toHaveBeenCalledTimes(2);
+      for (const [url, options] of read.mock.calls) {
+        expect(String(url)).toBe(
+          config.platformBaseUrl + '/nodics/system/v0/contract/openapi',
+        );
+        expect(options?.credentials).toBe('omit');
+        expect(options?.method ?? 'GET').toBe('GET');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    'matching',
+    'unavailable',
+    'foreign site',
+    'foreign locale',
+    'article excluded',
+    'foreign template version',
+  ])(
+    'uses only the matching published library for a single-route article (%s)',
+    async (variant) => {
+      const current = '/docs/framework/corrections';
+      const root = '/docs/framework';
+      const page = (
+        path: string,
+        items: string[],
+      ): CmsResolvedPageContract => ({
+        contractVersion: 0,
+        site: 'nodicsDocumentationSite',
+        path,
+        locale: 'en',
+        channel: 'web',
+        page: {
+          code: 'page',
+          name: 'Current article',
+          renderer: 'documentation.page.article',
+          rendererContractVersion: 1,
+          rendererChannels: ['web'],
+          rendererDeprecated: false,
+          templateContract: {
+            code: 'article',
+            renderer: 'documentation.template.article',
+            contractVersion: 0,
+          },
+          components: [
+            {
+              code: 'nav',
+              typeCode: 'nav',
+              active: true,
+              renderer: 'documentation.component.navigation',
+              rendererContractVersion: 1,
+              rendererChannels: ['web'],
+              rendererDeprecated: false,
+              properties: {
+                title: 'Framework',
+                items: items.map((route) => ({
+                  title: route === current ? 'Current topic' : 'Another topic',
+                  route,
+                })),
+              },
+              slot: 'navigation',
+              index: 0,
+              components: [],
+            },
+          ],
+        },
+      });
+      const article = page(current, [current]);
+      const library = page(
+        root,
+        variant === 'article excluded'
+          ? [root + '/other']
+          : [current, root + '/other'],
+      );
+      const read = vi
+        .mocked(resolveCmsPage)
+        .mockImplementation(async (request) => {
+          if (request.path === current) return article;
+          if (request.path === root && variant !== 'unavailable')
+            return {
+              ...library,
+              page:
+                variant === 'foreign template version'
+                  ? {
+                      ...library.page,
+                      templateContract: {
+                        ...library.page.templateContract,
+                        contractVersion: 9,
+                      },
+                    }
+                  : library.page,
+              site: variant === 'foreign site' ? 'anotherSite' : library.site,
+              locale: variant === 'foreign locale' ? 'ar' : library.locale,
+            };
+          throw new Error('Public library unavailable');
+        });
+      render(<DocumentationPage config={config} path={current} />);
+      await screen.findByRole('link', { name: 'Current topic' });
+      await waitFor(() =>
+        expect(read).toHaveBeenCalledWith(
+          expect.objectContaining({
+            site: 'nodicsDocumentationSite',
+            path: root,
+            locale: 'en',
+            channel: 'web',
+          }),
+        ),
+      );
+      if (variant === 'matching')
+        expect(
+          await screen.findByRole('link', { name: 'Another topic' }),
+        ).toBeVisible();
+      else
+        expect(
+          screen.queryByRole('link', { name: 'Another topic' }),
+        ).toBeNull();
+    },
+  );
+
   it('keeps the hero and strip mounted, hides old content and ignores late route responses', async () => {
     const pageFor = (path: string): CmsResolvedPageContract => ({
       contractVersion: 0,

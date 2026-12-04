@@ -1,9 +1,10 @@
+import { useRetryButton } from '../../components/useRetryButton';
+import { PublicationImage } from '../PublicationImage';
+import { nexusRequestId } from '../../api/nodicsClient';
 import { useCarouselMotion } from './useCarouselMotion';
 import { useNexusUi, nexusLocaleHref, nexusUi } from '../../runtime/nexusUi';
 import {
   useEffect,
-  useId,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -58,7 +59,7 @@ const EditorialPreviewImage = ({
   const ui = useNexusUi();
   if (failed) return null;
   const preview = (
-    <img
+    <PublicationImage
       src={source}
       alt={alt}
       loading="lazy"
@@ -85,29 +86,6 @@ const EditorialPreviewImage = ({
   );
 };
 
-const slugFromHref = (value: unknown): string | undefined => {
-  if (typeof value !== 'string') return undefined;
-  const parts = value.split('/').filter(Boolean);
-  return parts.length ? parts[parts.length - 1] : undefined;
-};
-
-const staticEditorialMedia = (
-  article: { readonly slug?: string; readonly title?: string },
-  staticEntries: readonly EditorialCard[],
-): Pick<EditorialCard, 'referenceImageCode' | 'imageAlt'> => {
-  const match = staticEntries.find((entry) => {
-    if (article.slug && slugFromHref(entry.href) === article.slug) return true;
-    return (
-      typeof article.title === 'string' &&
-      typeof entry.title === 'string' &&
-      entry.title === article.title
-    );
-  });
-  return {
-    imageAlt: match?.imageAlt,
-    referenceImageCode: match?.referenceImageCode,
-  };
-};
 const Link = ({
   href,
   label,
@@ -146,7 +124,7 @@ const ReferenceImage = ({
     runtime?.config.endpoints.cms,
   );
   return source ? (
-    <img
+    <PublicationImage
       className={`reference-image ${className}`.trim()}
       src={source}
       alt={text(component.properties, 'imageAlt')}
@@ -173,7 +151,7 @@ const BannerImages = ({
           runtime?.config.endpoints.cms,
         );
         return source ? (
-          <img
+          <PublicationImage
             className={`hero-reference-image${index === activeSlide ? ` is-active effect-${transitionEffect}` : ''}`}
             src={index === activeSlide ? source : undefined}
             alt=""
@@ -231,7 +209,7 @@ export function BannerSlideRenderer({ component }: Props) {
     >
       {source ? (
         <div className="hero-slideshow" aria-hidden="true">
-          <img
+          <PublicationImage
             className="hero-reference-image is-active effect-0"
             src={source}
             alt=""
@@ -268,7 +246,9 @@ export function PageHeroRenderer({ component }: Props) {
       className={`secondary-page-hero${text(p, 'imageTreatment') === 'soft-focus' ? ' secondary-page-hero-soft-focus' : ''}`}
       aria-labelledby={`${component.code}-title`}
     >
-      {source ? <img src={source} alt={text(p, 'imageAlt')} /> : null}
+      {source ? (
+        <PublicationImage src={source} alt={text(p, 'imageAlt')} />
+      ) : null}
       <div className="secondary-page-hero-shade" aria-hidden="true" />
       <div className="secondary-page-hero-copy">
         <p className="eyebrow">{text(p, 'kicker', 'Nodics Nexus')}</p>
@@ -1035,13 +1015,10 @@ export function TestimonialsRenderer({ component }: Props) {
   const ui = useNexusUi();
   const p = component.properties;
   const runtime = useOptionalNexusRuntimeConfig();
-  const staticTestimonials = items<TestimonialCard>(p, 'items');
-  const [liveTestimonials, setLiveTestimonials] = useState<
-    readonly TestimonialCard[]
-  >([]);
-  const [liveStatus, setLiveStatus] = useState<'idle' | 'ready' | 'failed'>(
-    'idle',
-  );
+  const [published, setPublished] = useState<{
+    scope: string;
+    items: readonly TestimonialCard[];
+  }>();
   const [active, setActive] = useState(0);
   const region = text(p, 'region', 'global');
   const limit = Number(text(p, 'limit', '8')) || 8;
@@ -1050,10 +1027,15 @@ export function TestimonialsRenderer({ component }: Props) {
   const enterpriseCode = runtime?.config.enterpriseCode;
   const locale = runtime?.config.defaultLocale;
   const requestTimeoutMs = runtime?.config.requestTimeoutMs;
-  const testimonials =
-    liveStatus === 'ready' && liveTestimonials.length
-      ? liveTestimonials
-      : staticTestimonials;
+  const scope = JSON.stringify([
+    engagementBaseUrl,
+    enterpriseCode,
+    channel,
+    locale,
+    region,
+    limit,
+  ]);
+  const testimonials = published?.scope === scope ? published.items : [];
 
   useEffect(() => {
     if (
@@ -1077,13 +1059,12 @@ export function TestimonialsRenderer({ component }: Props) {
     })
       .then((response) => {
         if (!controller.signal.aborted) {
-          setLiveTestimonials(response);
-          setLiveStatus('ready');
+          setPublished({ scope, items: response });
           setActive(0);
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setLiveStatus('failed');
+        if (!controller.signal.aborted) setPublished({ scope, items: [] });
       });
     return () => controller.abort();
   }, [
@@ -1094,6 +1075,7 @@ export function TestimonialsRenderer({ component }: Props) {
     locale,
     requestTimeoutMs,
     region,
+    scope,
   ]);
 
   useEffect(() => {
@@ -1141,7 +1123,7 @@ export function TestimonialsRenderer({ component }: Props) {
                   )
                 : '';
             return source ? (
-              <img
+              <PublicationImage
                 src={source}
                 alt=""
                 loading="lazy"
@@ -1189,7 +1171,7 @@ export function TestimonialsRenderer({ component }: Props) {
               <figure key={`${String(activeTestimonial.name)}-${active}`}>
                 <div className="testimonial-proof">
                   {activeAvatar ? (
-                    <img
+                    <PublicationImage
                       className="testimonial-avatar"
                       src={activeAvatar}
                       alt={
@@ -1227,17 +1209,6 @@ export function TestimonialsRenderer({ component }: Props) {
                       : ''}
                   </small>
                 </figcaption>
-                <div
-                  className="testimonial-rating"
-                  role="img"
-                  aria-label={ui.fiveStars}
-                >
-                  <span aria-hidden="true">★</span>
-                  <span aria-hidden="true">★</span>
-                  <span aria-hidden="true">★</span>
-                  <span aria-hidden="true">★</span>
-                  <span aria-hidden="true">★</span>
-                </div>
               </figure>
               <div
                 className="testimonial-dots"
@@ -1266,27 +1237,7 @@ export function TestimonialsRenderer({ component }: Props) {
           </>
         ) : (
           <div className="testimonial-empty">
-            <p>{text(p, 'emptyMessage')}</p>
-            <div className="testimonial-identity">
-              <span
-                className="testimonial-avatar-placeholder"
-                aria-hidden="true"
-              >
-                N
-              </span>
-              <span>
-                <small>Evidence review</small>
-                <strong>Nodics Nexus</strong>
-              </span>
-            </div>
-            <div className="testimonial-status">
-              <span>Verified voices only</span>
-              <div className="testimonial-dots" aria-hidden="true">
-                <i className="is-active" />
-                <i />
-                <i />
-              </div>
-            </div>
+            <p>{text(p, 'emptyMessage', ui.noPublishedTestimonials)}</p>
           </div>
         )}
       </div>
@@ -1333,14 +1284,10 @@ function EditorialCarousel({
 }: Props & { readonly variant: 'news' | 'blogs' }) {
   const ui = useNexusUi();
   const runtime = useOptionalNexusRuntimeConfig();
-  const staticEntries = useMemo(
-    () => items<EditorialCard>(component.properties, 'items'),
-    [component.properties],
-  );
-  const [liveEntries, setLiveEntries] = useState<readonly EditorialCard[]>([]);
-  const [liveStatus, setLiveStatus] = useState<'idle' | 'ready' | 'failed'>(
-    'idle',
-  );
+  const [delivery, setDelivery] = useState<{
+    identity: string;
+    entries?: readonly EditorialCard[];
+  }>();
   const [active, setActive] = useState(0);
   const [autoPaused, setAutoPaused] = useState(false);
   const motion = useCarouselMotion();
@@ -1365,10 +1312,22 @@ function EditorialCarousel({
     Boolean(localeCode) &&
     Boolean(requestTimeoutMs) &&
     Boolean(siteCode);
-  const entries =
-    hasLiveEditorial && liveStatus === 'ready' && liveEntries.length
-      ? liveEntries
-      : staticEntries;
+  const identity = JSON.stringify([
+    editorialBaseUrl,
+    siteCode,
+    enterpriseCode,
+    localeCode,
+    channel,
+    contentTypeCode,
+    limit,
+    attempt,
+  ]);
+  const current = delivery?.identity === identity ? delivery : undefined;
+  const liveStatus = !current ? 'idle' : current.entries ? 'ready' : 'failed';
+  const retryButton = useRetryButton(!current, () => {
+    setAttempt((value) => value + 1);
+  });
+  const entries = current?.entries ?? [];
   const safeActive = entries.length ? Math.min(active, entries.length - 1) : 0;
   const entry = entries[safeActive];
   const move = (direction: number) => {
@@ -1400,9 +1359,9 @@ function EditorialCarousel({
     })
       .then((articles) => {
         if (controller.signal.aborted) return;
-        setLiveEntries(
-          articles.map((article) => {
-            const media = staticEditorialMedia(article, staticEntries);
+        setDelivery({
+          identity,
+          entries: articles.map((article) => {
             return {
               href: article.slug
                 ? nexusLocaleHref(
@@ -1410,27 +1369,26 @@ function EditorialCarousel({
                     localeCode,
                   )
                 : article.href,
-              imageAlt: article.imageAlt || media.imageAlt,
+              imageAlt: article.imageAlt,
               label:
                 contentTypeCode === 'NEWS'
                   ? nexusUi(localeCode).news
                   : nexusUi(localeCode).blog,
               linkLabel: nexusUi(localeCode).readMore,
-              referenceImageCode:
-                article.referenceImageCode || media.referenceImageCode,
+              referenceImageCode: article.referenceImageCode,
               summary: article.summary,
               title: article.title,
             };
           }),
-        );
-        setLiveStatus('ready');
+        });
         setActive(0);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setLiveStatus('failed');
+        if (!controller.signal.aborted) setDelivery({ identity });
       });
     return () => controller.abort();
   }, [
+    identity,
     channel,
     editorialBaseUrl,
     contentTypeCode,
@@ -1439,7 +1397,6 @@ function EditorialCarousel({
     localeCode,
     requestTimeoutMs,
     siteCode,
-    staticEntries,
     variant,
     attempt,
   ]);
@@ -1648,10 +1605,7 @@ function EditorialCarousel({
                 <button
                   type="button"
                   className="carousel-control"
-                  onClick={() => {
-                    setLiveStatus('idle');
-                    setAttempt((v) => v + 1);
-                  }}
+                  {...retryButton}
                 >
                   {ui.retry}
                 </button>
@@ -1701,7 +1655,7 @@ function EditorialCarousel({
                   aria-label={`${ui.open} ${typeof entry.title === 'string' ? entry.title : variant === 'news' ? 'news detail' : 'blog detail'}`}
                 >
                   {source ? (
-                    <img
+                    <PublicationImage
                       src={source}
                       alt={
                         typeof entry.imageAlt === 'string' ? entry.imageAlt : ''
@@ -1711,7 +1665,7 @@ function EditorialCarousel({
                   ) : null}
                 </a>
               ) : source ? (
-                <img
+                <PublicationImage
                   src={source}
                   alt={typeof entry.imageAlt === 'string' ? entry.imageAlt : ''}
                   loading="lazy"
@@ -1760,81 +1714,43 @@ function EditorialCarousel({
 }
 
 export function NewsCarouselRenderer({ component }: Props) {
+  if (!useOptionalNexusRuntimeConfig()) return null;
   return <EditorialCarousel component={component} variant="news" />;
 }
 
 export function BlogCarouselRenderer({ component }: Props) {
+  if (!useOptionalNexusRuntimeConfig()) return null;
   return <EditorialCarousel component={component} variant="blogs" />;
+}
+
+/** Keeps a single form submission retry tied to its original owner and exact payload until acknowledged. */
+function useIntakeAttempt() {
+  const pending = useRef<{ fingerprint: string; key: string } | undefined>(
+    undefined,
+  );
+  return {
+    keyFor(
+      endpoint: string,
+      enterprise: string,
+      payload: Record<string, string>,
+    ) {
+      const fingerprint = JSON.stringify([endpoint, enterprise, payload]);
+      if (!pending.current || pending.current.fingerprint !== fingerprint)
+        pending.current = { fingerprint, key: nexusRequestId() };
+      return pending.current.key;
+    },
+    acknowledge(key: string) {
+      if (pending.current?.key === key) pending.current = undefined;
+    },
+  };
 }
 
 export function ContactRenderer({ component }: Props) {
   const ui = useNexusUi();
-  const p =
-    component.code === 'nexusContactContent'
-      ? {
-          ...component.properties,
-          kicker: 'Start with clarity',
-          heading: 'Tell us where your enterprise journey needs to move next.',
-          body: 'Whether you are evaluating Nodics, planning a customer implementation, or exploring a delivery partnership, start with the outcome you want to create. We will route the conversation to the right next step.',
-          items: [
-            {
-              title: 'Evaluate the framework',
-              text: 'Discuss architecture, module ownership, documentation, local setup, and whether Nodics fits your enterprise platform direction.',
-            },
-            {
-              title: 'Plan a customer journey',
-              text: 'Shape the first implementation path, project boundaries, integrations, support expectations, and the safest route from reference to production.',
-            },
-            {
-              title: 'Explore partnership',
-              text: 'Talk about implementation collaboration, ecosystem contribution, commercial alignment, and long-term capability ownership.',
-            },
-          ],
-          referenceImageCode: 'nodicsContactArchitecture',
-          imageAlt:
-            'Modern enterprise innovation center with connected golden modular light nodes',
-          formKicker: 'Contact Nodics',
-          formHeading: 'Share the starting point.',
-          formBody:
-            'Tell us who you are, what you are trying to build, and whether the conversation is about evaluation, implementation, support, or partnership. Keep it simple; we can add detail together.',
-          formFields: [
-            { name: 'name', label: 'Name', type: 'text' },
-            { name: 'email', label: 'Business email', type: 'email' },
-            { name: 'company', label: 'Organization', type: 'text' },
-            {
-              name: 'conversationType',
-              label: 'Conversation type',
-              type: 'text',
-            },
-            {
-              name: 'message',
-              label: 'What should we explore?',
-              multiline: true,
-            },
-          ],
-          formSubmitLabel: 'Send enquiry',
-          formStatus:
-            'Your message will be reviewed and routed to the right Nodics conversation.',
-          testimonialKicker: 'Tell us if you like Nodics',
-          testimonialHeading: 'Share your Nodics moment with the community.',
-          testimonialBody:
-            'If Nodics made the framework, delivery model, documentation, or BackOffice experience clearer for you, we would love to hear it. Approved testimonials can later be reviewed in Axis before they appear publicly.',
-          testimonialItems: [
-            'What problem were you trying to solve?',
-            'Which Nodics capability or idea helped most?',
-            'What should other teams know before they start?',
-          ],
-          testimonialLinkLabel: 'Submit',
-          testimonialStatus:
-            'Your note becomes a governed testimonial candidate. Axis users can review, curate, approve, and publish it later.',
-        }
-      : component.properties;
-  const effectiveComponent =
-    component.code === 'nexusContactContent'
-      ? { ...component, properties: p }
-      : component;
+  const p = component.properties;
   const runtime = useOptionalNexusRuntimeConfig();
-  const fallbackId = useId();
+  const contactAttempt = useIntakeAttempt();
+  const testimonialAttempt = useIntakeAttempt();
   const href = text(p, 'emailHref') || text(p, 'href');
   const label = text(p, 'emailLabel') || text(p, 'linkLabel');
   const conversationItems = items<{
@@ -1944,17 +1860,20 @@ export function ContactRenderer({ component }: Props) {
     };
     setSubmissionStatus('submitting');
     setSubmissionMessage('');
+    const key = contactAttempt.keyFor(
+      engagementEndpoint,
+      runtime.config.enterpriseCode,
+      payload,
+    );
     submitContact({
       baseUrl: engagementEndpoint,
       enterpriseCode: runtime.config.enterpriseCode,
-      idempotencyKey:
-        typeof crypto !== 'undefined' && 'randomUUID' in crypto
-          ? crypto.randomUUID()
-          : `${component.code}-${fallbackId}`,
+      idempotencyKey: key,
       payload,
       timeoutMs: runtime.config.requestTimeoutMs,
     })
       .then((submission) => {
+        contactAttempt.acknowledge(key);
         setSubmissionStatus('submitted');
         setSubmissionMessage(
           submission.referenceCode
@@ -1974,9 +1893,7 @@ export function ContactRenderer({ component }: Props) {
     const engagementEndpoint = runtime?.config.endpoints.engagement;
     if (!runtime || !engagementEndpoint || testimonialStatus === 'submitting') {
       setTestimonialStatus('failed');
-      setTestimonialMessage(
-        'Testimonial submission is not available right now. Please try again shortly.',
-      );
+      setTestimonialMessage(ui.submissionUnavailable);
       return;
     }
     const formElement = event.currentTarget;
@@ -1995,30 +1912,31 @@ export function ContactRenderer({ component }: Props) {
     };
     setTestimonialStatus('submitting');
     setTestimonialMessage('');
+    const key = testimonialAttempt.keyFor(
+      engagementEndpoint,
+      runtime.config.enterpriseCode,
+      payload,
+    );
     submitTestimonialCandidate({
       baseUrl: engagementEndpoint,
       enterpriseCode: runtime.config.enterpriseCode,
-      idempotencyKey:
-        typeof crypto !== 'undefined' && 'randomUUID' in crypto
-          ? crypto.randomUUID()
-          : `${component.code}-testimonial-${Date.now()}`,
+      idempotencyKey: key,
       payload,
       timeoutMs: runtime.config.requestTimeoutMs,
     })
       .then((submission) => {
+        testimonialAttempt.acknowledge(key);
         setTestimonialStatus('submitted');
         setTestimonialMessage(
           submission.referenceCode
-            ? `Thank you. Testimonial received for review: ${submission.referenceCode}`
-            : 'Thank you. Your testimonial has been received for review.',
+            ? `${ui.testimonialReceived} ${ui.reference} ${submission.referenceCode}`
+            : ui.testimonialReceived,
         );
         formElement.reset();
       })
       .catch(() => {
         setTestimonialStatus('failed');
-        setTestimonialMessage(
-          'Testimonial submission is not available right now. Please try again shortly.',
-        );
+        setTestimonialMessage(ui.submissionUnavailable);
       });
   };
 
@@ -2026,7 +1944,7 @@ export function ContactRenderer({ component }: Props) {
     <section className="contact-section" id={text(p, 'anchor') || undefined}>
       <div className="section-wrap">
         <div className="contact-heading-grid">
-          <Header component={effectiveComponent} />
+          <Header component={component} />
           <div className="contact-intro">
             <p>{text(p, 'body')}</p>
             {href ? <Link primary href={href} label={label} /> : null}
@@ -2047,7 +1965,7 @@ export function ContactRenderer({ component }: Props) {
           <div className="contact-form-panel">
             <div className="contact-form-visual">
               <ReferenceImage
-                component={effectiveComponent}
+                component={component}
                 className="contact-form-image"
               />
               <span>{text(p, 'formVisualCaption')}</span>
@@ -2114,7 +2032,7 @@ export function ContactRenderer({ component }: Props) {
           <div className="contact-testimonial-panel">
             <div>
               <p className="contact-form-kicker">
-                {text(p, 'testimonialKicker', 'Tell us if you like Nodics')}
+                {text(p, 'testimonialKicker', ui.testimonialInvitation)}
               </p>
               <h3>{text(p, 'testimonialHeading')}</h3>
               <div className="contact-testimonial-copy">
@@ -2133,8 +2051,7 @@ export function ContactRenderer({ component }: Props) {
             <div>
               {testimonialItems.length ? (
                 <p className="contact-testimonial-form-note">
-                  Share the short version first. Axis can refine the public
-                  wording later.
+                  {ui.testimonialNote}
                 </p>
               ) : null}
               <form
@@ -2142,23 +2059,23 @@ export function ContactRenderer({ component }: Props) {
                 onSubmit={handleTestimonialSubmit}
               >
                 <label>
-                  <span>Name</span>
+                  <span>{ui.testimonialName}</span>
                   <input name="name" required type="text" />
                 </label>
                 <label>
-                  <span>Business email</span>
+                  <span>{ui.testimonialEmail}</span>
                   <input name="email" required type="email" />
                 </label>
                 <label>
-                  <span>Role</span>
+                  <span>{ui.testimonialRole}</span>
                   <input name="role" type="text" />
                 </label>
                 <label>
-                  <span>Organization</span>
+                  <span>{ui.testimonialOrganization}</span>
                   <input name="company" type="text" />
                 </label>
                 <label className="is-message">
-                  <span>Your Nodics moment</span>
+                  <span>{ui.testimonialExperience}</span>
                   <textarea name="testimonial" required rows={4} />
                 </label>
                 <div className="contact-form-action testimonial-action">
@@ -2166,17 +2083,13 @@ export function ContactRenderer({ component }: Props) {
                     type="submit"
                     disabled={!runtime || testimonialStatus === 'submitting'}
                   >
-                    {text(p, 'testimonialLinkLabel', 'Share testimonial')}
+                    {text(p, 'testimonialLinkLabel', ui.shareTestimonial)}
                   </button>
                   <small aria-live="polite">
                     {testimonialMessage ||
                       (runtime
-                        ? text(
-                            p,
-                            'testimonialStatus',
-                            'Testimonials are reviewed before publication.',
-                          )
-                        : 'Testimonial submission will be available when Nexus is connected to Engagement.')}
+                        ? text(p, 'testimonialStatus', ui.testimonialReview)
+                        : ui.submissionUnavailable)}
                   </small>
                 </div>
               </form>

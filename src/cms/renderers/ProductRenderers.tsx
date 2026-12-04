@@ -1,3 +1,4 @@
+import { PublicationImage } from '../PublicationImage';
 import { useNexusUi } from '../../runtime/nexusUi';
 import { useId, useRef, useState } from 'react';
 import type { CmsComponentContract } from '../cmsContract';
@@ -22,7 +23,7 @@ function ProductImage({
     runtime?.config.endpoints.cms,
   );
   return src ? (
-    <img
+    <PublicationImage
       className={className}
       src={src}
       alt={text(value, 'imageAlt')}

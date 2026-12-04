@@ -1,3 +1,4 @@
+import { useRetryButton } from '../components/useRetryButton';
 import { useEffect, useState } from 'react';
 import {
   listEditorialArticles,
@@ -37,6 +38,9 @@ export function EditorialListingPage({
   const arabic = config.defaultLocale.split('-')[0]?.toLowerCase() === 'ar';
   const base = blog ? '/blog/' : '/news/';
   const listing = result?.identity === identity ? result.listing : undefined;
+  const retryButton = useRetryButton(listing === undefined, () => {
+    setAttempt((value) => value + 1);
+  });
   useEffect(() => {
     const controller = new AbortController();
     void listEditorialArticles({
@@ -99,7 +103,7 @@ export function EditorialListingPage({
             <button
               type="button"
               className="button button-primary"
-              onClick={() => setAttempt((value) => value + 1)}
+              {...retryButton}
             >
               {arabic ? 'حاول مرة أخرى' : 'Try again'}
             </button>
@@ -120,6 +124,7 @@ export function EditorialListingPage({
                     </a>
                   </h2>
                   {article.summary ? <p>{article.summary}</p> : null}
+                  {article.author ? <p>{article.author}</p> : null}
                 </div>
               </article>
             ))}

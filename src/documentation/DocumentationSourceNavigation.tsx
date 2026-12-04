@@ -1,3 +1,4 @@
+import { nexusLocaleHref } from '../runtime/nexusUi';
 import { useEffect, useRef, useState } from 'react';
 import { resolveCmsPage } from '../cms/cmsClient';
 import type { CmsResolvedPageContract } from '../cms/cmsContract';
@@ -130,7 +131,7 @@ export function DocumentationSourceNavigation({
           return state?.available ? (
             <a
               key={source.site}
-              href={source.path}
+              href={nexusLocaleHref(source.path)}
               aria-current={
                 activeSource?.site === source.site ? 'page' : undefined
               }
@@ -145,7 +146,7 @@ export function DocumentationSourceNavigation({
           );
         })}
         <a
-          href="/docs/swaggers"
+          href={nexusLocaleHref('/docs/swaggers')}
           aria-current={isApiDocumentationPath(path) ? 'page' : undefined}
         >
           Swagger

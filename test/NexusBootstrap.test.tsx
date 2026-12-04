@@ -68,6 +68,19 @@ afterEach(() => {
 });
 
 describe('Nexus bootstrap routing', () => {
+  it('retains the explicit language when public configuration is unavailable', async () => {
+    window.history.replaceState({}, '', '/?lang=ar');
+    vi.mocked(loadNexusRuntimeConfig).mockRejectedValue(
+      new Error('Unavailable'),
+    );
+    render(<NexusBootstrap />);
+    expect(
+      await screen.findByRole('button', { name: 'حاول مرة أخرى' }),
+    ).toBeVisible();
+    expect(document.documentElement).toHaveAttribute('lang', 'ar');
+    expect(document.documentElement).toHaveAttribute('dir', 'rtl');
+    expect(resolveCmsPage).not.toHaveBeenCalled();
+  });
   it('uses the selected language and follows locale history without changing the admitted Site', async () => {
     window.history.replaceState({}, '', '/?lang=ar&site=foreign');
     vi.mocked(loadNexusRuntimeConfig).mockResolvedValue(config);
@@ -143,9 +156,14 @@ describe('Nexus bootstrap routing', () => {
     render(<NexusBootstrap />);
     await screen.findByRole('alert');
     expect(screen.queryByText(/host is not configured/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    retry.focus();
+    fireEvent.click(retry);
     await screen.findByRole('alert');
     expect(loadNexusRuntimeConfig).toHaveBeenCalledTimes(2);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus(),
+    );
     expect(resolveHostMapping).toHaveBeenCalledTimes(2);
     expect(resolveCmsPage).not.toHaveBeenCalled();
   });

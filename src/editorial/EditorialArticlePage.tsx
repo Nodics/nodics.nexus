@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useRetryButton } from '../components/useRetryButton';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   getEditorialArticle,
   type NexusEditorialArticle,
@@ -49,10 +50,12 @@ export function EditorialArticlePage({
   config,
   mapping,
   route,
+  renderArticle,
 }: {
   readonly config: NexusRuntimeConfig;
   readonly mapping: NexusHostMapping;
   readonly route: Route;
+  readonly renderArticle?: (article: NexusEditorialArticle) => ReactNode;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<State>();
@@ -108,10 +111,15 @@ export function EditorialArticlePage({
     return () => controller.abort();
   }, [config, mapping, slug, contentTypeCode, identity]);
   const current = state?.identity === identity ? state : undefined;
+  const retryButton = useRetryButton(!current, () => {
+    setAttempt((value) => value + 1);
+  });
   const arabic = config.defaultLocale.split('-')[0]?.toLowerCase() === 'ar';
   const copy = arabic ? messages.ar : messages.en;
   const direction = arabic ? 'rtl' : 'ltr';
   const backLabel = contentTypeCode === 'BLOG' ? copy.blogs : copy.news;
+  if (renderArticle)
+    return current?.status === 'ready' ? renderArticle(current.article) : null;
   if (!current)
     return (
       <section
@@ -139,10 +147,7 @@ export function EditorialArticlePage({
               : copy.retryDetail}
           </p>
           {current.status !== 'missing' ? (
-            <button
-              className="button button-primary"
-              onClick={() => setAttempt((value) => value + 1)}
-            >
+            <button className="button button-primary" {...retryButton}>
               {copy.retry}
             </button>
           ) : null}

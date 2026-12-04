@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { nexusUi } from '../runtime/nexusUi';
 import type { NexusRuntimeConfig } from '../runtime/runtimeConfig';
 
 const methods = ['get', 'post', 'put', 'patch', 'delete'] as const;
@@ -196,6 +197,7 @@ export function ReadOnlyApiReference({
 }) {
   const [state, setState] = useState<ApiState>({ status: 'loading' });
   const [query, setQuery] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const openApiUrl = new URL(
     '/nodics/system/v0/contract/openapi',
     config.platformBaseUrl,
@@ -231,7 +233,7 @@ export function ReadOnlyApiReference({
           });
       });
     return () => controller.abort();
-  }, [config.enterpriseCode, openApiUrl]);
+  }, [attempt, config.enterpriseCode, openApiUrl]);
 
   const filteredOperations = useMemo(() => {
     if (state.status !== 'ready') return [];
@@ -287,6 +289,16 @@ export function ReadOnlyApiReference({
         <div className="api-reference-state" role="alert">
           <strong>API reference unavailable</strong>
           <p>{state.message}</p>
+          <button
+            className="button button-primary"
+            type="button"
+            onClick={() => {
+              setState({ status: 'loading' });
+              setAttempt((current) => current + 1);
+            }}
+          >
+            {nexusUi(config.defaultLocale).retry}
+          </button>
         </div>
       ) : null}
       {state.status === 'ready' ? (

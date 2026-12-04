@@ -1,3 +1,4 @@
+import { useRetryButton } from '../components/useRetryButton';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   loadNexusRuntimeConfig,
@@ -28,10 +29,14 @@ export function NexusBootstrap() {
     () => window.location.pathname.replace(/\/+$/u, '') || '/',
   );
   const [search, setSearch] = useState(() => window.location.search);
-  const selectedLocale =
-    state.status === 'ready'
-      ? nexusLocale(state.config.defaultLocale, search)
-      : '';
+  const [documentLocale] = useState(
+    () => document.documentElement.lang || 'en',
+  );
+  const selectedLocale = nexusLocale(
+    state.status === 'ready' ? state.config.defaultLocale : documentLocale,
+    search,
+  );
+  const ui = nexusUi(selectedLocale);
   const effectiveConfig = useMemo(
     () =>
       state.status === 'ready'
@@ -43,15 +48,11 @@ export function NexusBootstrap() {
     [state, selectedLocale],
   );
   useEffect(() => {
-    if (!effectiveConfig) return;
-    document.documentElement.lang = effectiveConfig.defaultLocale;
+    document.documentElement.lang = selectedLocale;
     const skip = document.querySelector('.skip-link');
-    if (skip)
-      skip.textContent = nexusUi(effectiveConfig.defaultLocale).skipContent;
-    document.documentElement.dir = localeDirection(
-      effectiveConfig.defaultLocale,
-    );
-  }, [effectiveConfig]);
+    if (skip) skip.textContent = ui.skipContent;
+    document.documentElement.dir = localeDirection(selectedLocale);
+  }, [selectedLocale, ui.skipContent]);
   useEffect(() => {
     const followHistory = () => {
       setPath(window.location.pathname.replace(/\/+$/u, '') || '/');
@@ -122,10 +123,14 @@ export function NexusBootstrap() {
       });
     return () => controller.abort();
   }, [attempt]);
+  const retryButton = useRetryButton(state.status === 'loading', () => {
+    setState({ status: 'loading' });
+    setAttempt((value) => value + 1);
+  });
   if (state.status === 'loading')
     return (
       <main id="main-content" className="page-state" tabIndex={-1}>
-        <span role="status">Preparing Nodics Nexus…</span>
+        <span role="status">{ui.preparingNexus}</span>
       </main>
     );
   if (state.status === 'failed')
@@ -136,18 +141,15 @@ export function NexusBootstrap() {
         tabIndex={-1}
       >
         <div className="service-state-panel" role="alert">
-          <h1>Nexus is temporarily unavailable.</h1>
-          <p>We cannot open the site right now. Please try again shortly.</p>
+          <h1>{ui.nexusUnavailable}</h1>
+          <p>{ui.cannotOpenSite}</p>
           <div className="service-state-actions">
             <button
+              {...retryButton}
               type="button"
               className="button button-primary"
-              onClick={() => {
-                setState({ status: 'loading' });
-                setAttempt((value) => value + 1);
-              }}
             >
-              Try again
+              {ui.retry}
             </button>
           </div>
         </div>

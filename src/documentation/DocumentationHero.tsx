@@ -1,3 +1,4 @@
+import { nexusLocaleHref } from '../runtime/nexusUi';
 /** Shared documentation shell; article titles and summaries remain CMS-owned. */
 export function DocumentationHero({
   title,
@@ -17,9 +18,9 @@ export function DocumentationHero({
         <p className="eyebrow">Nodics Wiki</p>
         <h1>{title}</h1>
         <nav className="secondary-page-breadcrumbs" aria-label="Breadcrumb">
-          <a href="/">Home</a>
+          <a href={nexusLocaleHref('/')}>Home</a>
           <span>›</span>
-          <a href="/docs">Wiki</a>
+          <a href={nexusLocaleHref('/docs')}>Wiki</a>
           <span>›</span>
           <strong>{title}</strong>
         </nav>

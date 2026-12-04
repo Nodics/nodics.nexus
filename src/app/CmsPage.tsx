@@ -280,6 +280,18 @@ export function CmsPage({
         </div>
       </main>
     );
+  const articleRoute =
+    mapping.experience === 'corporate' && editorialDetailRoute(path);
+  if (articleRoute)
+    return (
+      <SiteShell axisBaseUrl={config.axisBaseUrl} shell={shell} solidHeader>
+        <EditorialArticlePage
+          config={config}
+          mapping={mapping}
+          route={articleRoute}
+        />
+      </SiteShell>
+    );
   if (page.renderer === 'nexus.page.home' && page.components.length === 0) {
     return (
       <main

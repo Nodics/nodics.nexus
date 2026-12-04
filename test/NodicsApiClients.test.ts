@@ -74,6 +74,42 @@ describe('Nodics Nexus API clients', () => {
     ).toMatch(/^nexus-/u);
   });
 
+  it('does not infer a portrait from a name or a field outside the public attribution', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        ok([
+          {
+            publicText: 'An approved quote.',
+            attribution: { name: 'Aarohi Mehta' },
+            avatarReferenceImageCode: 'unreviewed',
+            avatarAlt: 'Outside attribution',
+          },
+          {
+            publicText: 'Another approved quote.',
+            attribution: { name: 'Daniel Kim' },
+          },
+        ]),
+      ),
+    );
+    const entries = await listTestimonials({
+      ...baseInput,
+      channel: 'web',
+      locale: 'en',
+      region: 'global',
+    });
+    expect(
+      entries.map(({ name, avatarReferenceImageCode, avatarAlt }) => ({
+        name,
+        avatarReferenceImageCode,
+        avatarAlt,
+      })),
+    ).toEqual([
+      { name: 'Aarohi Mehta', avatarReferenceImageCode: '', avatarAlt: '' },
+      { name: 'Daniel Kim', avatarReferenceImageCode: '', avatarAlt: '' },
+    ]);
+  });
+
   it('reads contact form fields and submits enquiries to Engagement', async () => {
     const fetchMock = vi
       .fn()
@@ -167,6 +203,9 @@ describe('Nodics Nexus API clients', () => {
       ok({
         items: [
           {
+            articleCode: 'platform',
+            siteCode: 'nexusCorporateSite',
+            localeCode: 'en',
             body: { blocks: [{ text: 'Full news text.' }] },
             contentTypeCode: 'NEWS',
             slug: 'platform-news',
@@ -191,6 +230,9 @@ describe('Nodics Nexus API clients', () => {
       }),
     ).resolves.toEqual([
       {
+        articleCode: 'platform',
+        siteCode: 'nexusCorporateSite',
+        localeCode: 'en',
         body: 'Full news text.',
         contentTypeCode: 'NEWS',
         href: '/articles/platform-news',

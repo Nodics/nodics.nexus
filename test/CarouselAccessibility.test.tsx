@@ -1,3 +1,4 @@
+import { NexusRuntimeConfigContext } from '../src/runtime/NexusRuntimeConfigContext';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -50,29 +51,56 @@ describe('Carousel accessibility', () => {
       'First slide',
     );
   });
-  it('keeps reduced-motion banners and testimonials stationary while preserving manual controls', () => {
+  it('keeps reduced-motion banners and testimonials stationary while preserving manual controls', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('matchMedia', () => ({
       matches: true,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }));
-    render(
-      <>
-        <BannerCarouselRenderer component={{ ...base, components: slides }} />
-        <TestimonialsRenderer
-          component={{
-            ...base,
-            properties: {
-              items: [
-                { quote: 'First quote', name: 'One' },
-                { quote: 'Second quote', name: 'Two' },
-              ],
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            result: [
+              { publicText: 'First quote', attribution: { name: 'One' } },
+              { publicText: 'Second quote', attribution: { name: 'Two' } },
+            ],
+          }),
+        ),
+      ),
+    );
+    await act(async () => {
+      render(
+        <NexusRuntimeConfigContext.Provider
+          value={{
+            config: {
+              axisBaseUrl: '',
+              platformBaseUrl: '',
+              endpoints: {
+                cms: 'https://cms.example/nodics/cms',
+                engagement: 'https://engagement.example/nodics/engagementApi',
+              },
+              enterpriseCode: 'default',
+              defaultLocale: 'en',
+              channel: 'web',
+              clientContractVersion: 1,
+              requestTimeoutMs: 5000,
+              hostMappings: [],
+            },
+            mapping: {
+              hosts: ['localhost'],
+              siteCode: 'nexusCorporateSite',
+              experience: 'corporate',
             },
           }}
-        />
-      </>,
-    );
+        >
+          <BannerCarouselRenderer component={{ ...base, components: slides }} />
+          <TestimonialsRenderer component={base} />
+        </NexusRuntimeConfigContext.Provider>,
+      );
+    });
     act(() => vi.advanceTimersByTime(60000));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'First slide',

@@ -54,6 +54,121 @@ const response = (value: unknown, status = 200) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('Public Editorial route handoff', () => {
+  it.each([
+    [
+      'reviewed',
+      [{ code: 'editorial-team', displayName: 'Reviewed editorial team' }],
+      true,
+    ],
+    ['legacy', undefined, false],
+    [
+      'foreign code',
+      [{ code: 'other-team', displayName: 'Reviewed editorial team' }],
+      false,
+    ],
+    [
+      'private profile',
+      [
+        {
+          code: 'editorial-team',
+          displayName: 'Reviewed editorial team',
+          biography: 'private',
+        },
+      ],
+      false,
+    ],
+  ] as const)(
+    'renders only the exact governed author row: %s',
+    async (_name, authors, visible) => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        response({ ...article, authorCodes: ['editorial-team'], authors }),
+      );
+      render(
+        <EditorialArticlePage
+          config={config}
+          mapping={mapping}
+          route={route}
+        />,
+      );
+      expect(
+        await screen.findByRole('heading', { name: article.title }),
+      ).toBeVisible();
+      if (visible)
+        expect(screen.getByText('Reviewed editorial team')).toBeVisible();
+      else expect(screen.queryByText('Reviewed editorial team')).toBeNull();
+      expect(screen.queryByText('editorial-team')).toBeNull();
+      expect(screen.queryByText('private')).toBeNull();
+    },
+  );
+
+  it.each([
+    ['withdrawn', 404],
+    ['unavailable', 503],
+  ] as const)(
+    'hides an independently published CMS article hero and story when Editorial is %s',
+    async (_state, status) => {
+      const cms = {
+        contractVersion: 0,
+        site: mapping.siteCode,
+        path: '/blog/new-story',
+        locale: 'en',
+        channel: 'web',
+        page: {
+          code: 'existingBlog',
+          renderer: 'nexus.page.standard',
+          rendererContractVersion: 1,
+          rendererChannels: ['web'],
+          rendererDeprecated: false,
+          templateContract: {
+            code: 'corporate',
+            renderer: 'nexus.template.corporate',
+            contractVersion: 1,
+          },
+          components: [
+            {
+              code: 'staleHero',
+              typeCode: 'pageHero',
+              active: true,
+              renderer: 'nexus.component.page-hero',
+              rendererContractVersion: 1,
+              rendererChannels: ['web'],
+              rendererDeprecated: false,
+              properties: {
+                heading: 'Withdrawn CMS heading',
+                body: 'Withdrawn CMS paragraph',
+              },
+              slot: 'main',
+              index: 0,
+              components: [],
+            },
+          ],
+        },
+      };
+      vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+        Promise.resolve(
+          String(input).includes('/nodics/editorial/')
+            ? response({}, status)
+            : new Response(JSON.stringify({ result: cms })),
+        ),
+      );
+      render(
+        <CmsPage config={config} mapping={mapping} path="/blog/new-story" />,
+      );
+      expect(
+        await screen.findByRole('heading', {
+          name:
+            status === 404
+              ? 'This article is not available.'
+              : 'Articles are temporarily unavailable.',
+        }),
+      ).toBeVisible();
+      expect(screen.queryByText('Withdrawn CMS heading')).toBeNull();
+      expect(screen.queryByText('Withdrawn CMS paragraph')).toBeNull();
+      expect(
+        screen.getByRole('link', { name: 'Back to blogs' }),
+      ).toHaveAttribute('href', '/blogs');
+    },
+  );
   it('opens a new published article after CMS route absence, with the host Site and no credentials', async () => {
     const fetcher = vi
       .spyOn(globalThis, 'fetch')
@@ -157,6 +272,10 @@ describe('Public Editorial route handoff', () => {
                   contentTypeCode: 'NEWS',
                   localeCode: 'ar',
                   title: 'الأخبار المنشورة',
+                  authorCodes: ['editorial-team'],
+                  authors: [
+                    { code: 'editorial-team', displayName: 'فريق التحرير' },
+                  ],
                 },
                 {
                   ...article,
@@ -185,6 +304,7 @@ describe('Public Editorial route handoff', () => {
     expect(
       await screen.findByRole('link', { name: 'الأخبار المنشورة' }),
     ).toHaveAttribute('href', '/news/new-story?lang=ar');
+    expect(screen.getByText('فريق التحرير')).toBeVisible();
     expect(screen.queryByText('Foreign listing')).toBeNull();
     expect(screen.queryByText('Wrong language')).toBeNull();
     const listing = fetcher.mock.calls.find(([input]) =>
@@ -269,6 +389,7 @@ describe('Public Editorial route handoff', () => {
     const fetcher = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(response({}, 503))
+      .mockResolvedValueOnce(response({}, 503))
       .mockResolvedValueOnce(response({}, 404));
     render(
       <EditorialArticlePage config={config} mapping={mapping} route={route} />,
@@ -279,13 +400,19 @@ describe('Public Editorial route handoff', () => {
       }),
     ).toBeVisible();
     expect(fetcher).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    screen.getByRole('button', { name: 'Try again' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('button', { name: 'Try again' }),
+    ).toHaveFocus();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard('{Enter}');
     expect(
       await screen.findByRole('heading', {
         name: 'This article is not available.',
       }),
     ).toBeVisible();
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(3);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 

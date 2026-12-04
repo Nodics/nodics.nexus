@@ -1,99 +1,30 @@
+import { useRetryButton } from '../../components/useRetryButton';
+import { PublicationImage } from '../PublicationImage';
 import { useEffect, useMemo, useState } from 'react';
-import { EditorialArticleView } from '../../editorial/EditorialArticleView';
+import { EditorialArticlePage } from '../../editorial/EditorialArticlePage';
+import { editorialDetailRoute } from '../../editorial/editorialRoutes';
+import { nexusLocaleHref } from '../../runtime/nexusUi';
 
 import {
-  getEditorialArticle,
   listEditorialArticles,
   type NexusEditorialArticle,
 } from '../../api/editorialApi';
 import { useOptionalNexusRuntimeConfig } from '../../runtime/NexusRuntimeConfigContext';
 import { mediaImageSource } from '../referenceImages';
 import type { CmsComponentContract } from '../cmsContract';
-import { items, safeHref, strings, text } from './propertyReaders';
+import { safeHref, strings, text } from './propertyReaders';
 
 type Props = { readonly component: CmsComponentContract };
 type Article = Record<string, unknown>;
+const noArticles: readonly Article[] = [];
 type ViewMode = 'grid' | 'list';
 type SortMode = 'latest' | 'oldest' | 'title';
-
-const articleItems = (component: CmsComponentContract) =>
-  items<Article>(component.properties, 'articles').slice(0, 48);
 
 function listingHref(article: NexusEditorialArticle): string | undefined {
   if (!article.slug) return article.href;
   return article.contentTypeCode === 'BLOG'
     ? `/blog/${article.slug}`
     : `/news/${article.slug}`;
-}
-
-function articleSlug(article: Article): string {
-  const href = text(article, 'href');
-  return text(article, 'slug') || href.split('/').filter(Boolean).at(-1) || '';
-}
-
-function mergeLiveArticle(
-  liveArticle: NexusEditorialArticle,
-  staticArticles: readonly Article[],
-): Article {
-  const liveSlug = liveArticle.slug || '';
-  const staticArticle =
-    staticArticles.find(
-      (article) =>
-        (liveArticle.articleCode &&
-          text(article, 'code') === liveArticle.articleCode) ||
-        (liveSlug && articleSlug(article) === liveSlug) ||
-        (liveArticle.title && text(article, 'title') === liveArticle.title),
-    ) || {};
-
-  return {
-    ...staticArticle,
-    code: liveArticle.articleCode || text(staticArticle, 'code'),
-    contentTypeCode:
-      liveArticle.contentTypeCode || text(staticArticle, 'contentTypeCode'),
-    href: listingHref(liveArticle) || text(staticArticle, 'href'),
-    imageAlt: liveArticle.imageAlt || text(staticArticle, 'imageAlt'),
-    referenceImageCode:
-      liveArticle.referenceImageCode ||
-      text(staticArticle, 'referenceImageCode'),
-    special: liveArticle.special === true,
-    specialFrom: liveArticle.specialFrom || undefined,
-    specialLabel:
-      liveArticle.specialLabel || text(staticArticle, 'specialLabel'),
-    specialRank:
-      liveArticle.specialRank ?? numberValue(staticArticle, 'specialRank'),
-    specialUntil: liveArticle.specialUntil || undefined,
-    specialVariant:
-      liveArticle.specialVariant || text(staticArticle, 'specialVariant'),
-    slug: liveArticle.slug || text(staticArticle, 'slug'),
-    summary: liveArticle.summary || text(staticArticle, 'summary'),
-    title: liveArticle.title || text(staticArticle, 'title'),
-  };
-}
-
-function mergeLiveDetail(
-  staticArticle: Article,
-  liveArticle: NexusEditorialArticle | undefined,
-): Article {
-  if (!liveArticle) return staticArticle;
-  const bodyText = liveArticle.body ?? '';
-  return {
-    ...staticArticle,
-    code: liveArticle.articleCode || text(staticArticle, 'code'),
-    contentTypeCode:
-      liveArticle.contentTypeCode || text(staticArticle, 'contentTypeCode'),
-    href: text(staticArticle, 'href') || listingHref(liveArticle),
-    imageAlt: liveArticle.imageAlt || text(staticArticle, 'imageAlt'),
-    referenceImageCode:
-      liveArticle.referenceImageCode ||
-      text(staticArticle, 'referenceImageCode'),
-    summary: liveArticle.summary || text(staticArticle, 'summary'),
-    takeaways: liveArticle.takeaways?.length
-      ? liveArticle.takeaways
-      : strings(staticArticle, 'takeaways'),
-    title: liveArticle.title || text(staticArticle, 'title'),
-    bodyText,
-    sections: [],
-  };
 }
 
 function articleDate(article: Article): number {
@@ -185,13 +116,20 @@ const ArticleCard = ({
     <article className={`editorial-card editorial-card-${viewMode}`}>
       {source ? (
         <a className="editorial-card-media" href={href || '#'}>
-          <img src={source} alt={text(article, 'imageAlt')} loading="lazy" />
+          <PublicationImage
+            src={source}
+            alt={text(article, 'imageAlt')}
+            loading="lazy"
+          />
           <span>{text(article, 'category', label)}</span>
         </a>
       ) : null}
       <div className="editorial-card-copy">
         <div className="editorial-card-meta">
           <span>{label}</span>
+          {text(article, 'author') ? (
+            <span>{text(article, 'author')}</span>
+          ) : null}
           {displayDate(article) ? <span>{displayDate(article)}</span> : null}
         </div>
         <h3>{text(article, 'title')}</h3>
@@ -259,12 +197,22 @@ const Listing = ({
 }: Props & { className?: string }) => {
   const runtime = useOptionalNexusRuntimeConfig();
   const p = component.properties;
-  const staticArticles = useMemo(() => articleItems(component), [component]);
   const contentTypeCode = text(p, 'contentTypeCode');
-  const [liveArticles, setLiveArticles] = useState<readonly Article[]>([]);
-  const [liveStatus, setLiveStatus] = useState<'idle' | 'ready' | 'failed'>(
-    'idle',
-  );
+  const [attempt, setAttempt] = useState(0);
+  const identity = JSON.stringify([
+    runtime?.config,
+    runtime?.mapping.siteCode,
+    contentTypeCode,
+    attempt,
+  ]);
+  const [delivery, setDelivery] = useState<{
+    identity: string;
+    articles?: readonly Article[];
+  }>();
+  const current = delivery?.identity === identity ? delivery : undefined;
+  const retryButton = useRetryButton(!current, () => {
+    setAttempt((value) => value + 1);
+  });
   const configuredDefaultView =
     text(p, 'defaultView') === 'list' ? 'list' : 'grid';
   const [viewMode, setViewMode] = useState<ViewMode>(configuredDefaultView);
@@ -303,29 +251,24 @@ const Listing = ({
     })
       .then((articles) => {
         if (!controller.signal.aborted) {
-          setLiveArticles(
-            articles.map((article) =>
-              mergeLiveArticle(article, staticArticles),
-            ),
-          );
-          setLiveStatus('ready');
+          setDelivery({
+            identity,
+            articles: articles.map((article) => ({
+              ...article,
+              code: article.articleCode,
+              href: listingHref(article),
+            })),
+          });
         }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setLiveArticles([]);
-          setLiveStatus('failed');
+          setDelivery({ identity });
         }
       });
     return () => controller.abort();
-  }, [contentTypeCode, liveListingAvailable, runtime, staticArticles]);
-  const articles = useMemo(
-    () =>
-      liveListingAvailable && liveStatus === 'ready' && liveArticles.length > 0
-        ? liveArticles
-        : staticArticles,
-    [liveArticles, liveListingAvailable, liveStatus, staticArticles],
-  );
+  }, [contentTypeCode, liveListingAvailable, runtime, identity]);
+  const articles = current?.articles ?? noArticles;
   const categories = useMemo(
     () =>
       Array.from(
@@ -458,8 +401,28 @@ const Listing = ({
         ) : visibleArticles.length === 0 ? (
           <div className="editorial-empty-state">
             <p>
-              {text(p, 'emptyMessage', 'No articles matched your filters.')}
+              {runtime &&
+              (!liveListingAvailable || (current && !current.articles))
+                ? runtime.config.defaultLocale.startsWith('ar')
+                  ? 'المقالات غير متاحة مؤقتًا.'
+                  : 'Articles are temporarily unavailable.'
+                : runtime && !current
+                  ? runtime.config.defaultLocale.startsWith('ar')
+                    ? 'جارٍ جلب المقالات…'
+                    : 'Loading published articles…'
+                  : text(
+                      p,
+                      'emptyMessage',
+                      'No articles matched your filters.',
+                    )}
             </p>
+            {liveListingAvailable && current && !current.articles ? (
+              <button type="button" {...retryButton}>
+                {runtime?.config.defaultLocale.startsWith('ar')
+                  ? 'حاول مرة أخرى'
+                  : 'Try again'}
+              </button>
+            ) : null}
           </div>
         ) : null}
 
@@ -485,7 +448,28 @@ export function EditorialListingRenderer(props: Props) {
 }
 
 export function EditorialCardRenderer({ component }: Props) {
-  return <ArticleCard article={component.properties} />;
+  const runtime = useOptionalNexusRuntimeConfig();
+  const route = articleReference(component);
+  if (!runtime || !route) return null;
+  return (
+    <EditorialArticlePage
+      config={runtime.config}
+      mapping={runtime.mapping}
+      route={route}
+      renderArticle={(article) => (
+        <ArticleCard
+          article={{
+            ...article,
+            href: nexusLocaleHref(
+              listingHref(article) || '',
+              runtime.config.defaultLocale,
+            ),
+          }}
+          cmsBaseUrl={runtime.config.endpoints.cms}
+        />
+      )}
+    />
+  );
 }
 
 export function EditorialFeaturedRenderer(props: Props) {
@@ -512,52 +496,30 @@ export function EditorialSeriesRenderer(props: Props) {
   return <Listing {...props} className="editorial-series" />;
 }
 
+function articleReference(component: CmsComponentContract) {
+  const props = component.properties;
+  const href = text(props, 'href');
+  const type = text(props, 'contentTypeCode');
+  const slug = text(props, 'slug');
+  return (
+    editorialDetailRoute(href) ??
+    (slug && (type === 'BLOG' || type === 'NEWS')
+      ? editorialDetailRoute((type === 'BLOG' ? '/blog/' : '/news/') + slug)
+      : undefined)
+  );
+}
+
 export function EditorialDetailRenderer({ component }: Props) {
   const runtime = useOptionalNexusRuntimeConfig();
-  const [liveArticle, setLiveArticle] = useState<NexusEditorialArticle>();
-  const p = mergeLiveDetail(component.properties, liveArticle);
-  const liveDetailAvailable = Boolean(
-    runtime?.config.endpoints.editorial &&
-    runtime.mapping.siteCode &&
-    runtime.config.defaultLocale &&
-    runtime.config.channel &&
-    runtime.config.enterpriseCode &&
-    runtime.config.requestTimeoutMs &&
-    window.location.pathname.split('/').filter(Boolean).at(-1),
-  );
-  useEffect(() => {
-    const editorialBaseUrl = runtime?.config.endpoints.editorial;
-    const siteCode = runtime?.mapping.siteCode;
-    const localeCode = runtime?.config.defaultLocale;
-    const channel = runtime?.config.channel;
-    const enterpriseCode = runtime?.config.enterpriseCode;
-    const requestTimeoutMs = runtime?.config.requestTimeoutMs;
-    const slug = window.location.pathname.split('/').filter(Boolean).at(-1);
-    if (!liveDetailAvailable) return undefined;
-    const controller = new AbortController();
-    getEditorialArticle({
-      baseUrl: editorialBaseUrl ?? '',
-      channel: channel ?? '',
-      enterpriseCode: enterpriseCode ?? '',
-      localeCode: localeCode ?? '',
-      signal: controller.signal,
-      siteCode: siteCode ?? '',
-      slug: slug ?? '',
-      timeoutMs: requestTimeoutMs ?? 10_000,
-    })
-      .then((article) => {
-        if (!controller.signal.aborted) setLiveArticle(article);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setLiveArticle(undefined);
-      });
-    return () => controller.abort();
-  }, [liveDetailAvailable, runtime]);
+  const route =
+    editorialDetailRoute(window.location.pathname) ??
+    articleReference(component);
+  if (!runtime || !route) return null;
   return (
-    <EditorialArticleView
-      article={p}
-      cmsBaseUrl={runtime?.config.endpoints.cms}
-      locale={runtime?.config.defaultLocale}
+    <EditorialArticlePage
+      config={runtime.config}
+      mapping={runtime.mapping}
+      route={route}
     />
   );
 }

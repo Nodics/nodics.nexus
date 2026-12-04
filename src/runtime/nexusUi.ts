@@ -5,6 +5,13 @@ export function nexusUi(locale: string) {
   const ar = locale.split('-')[0] === 'ar';
   return {
     rtl: ar,
+    preparingNexus: ar ? 'جارٍ تجهيز Nodics Nexus…' : 'Preparing Nodics Nexus…',
+    nexusUnavailable: ar
+      ? 'Nexus غير متاح مؤقتًا.'
+      : 'Nexus is temporarily unavailable.',
+    cannotOpenSite: ar
+      ? 'لا يمكن فتح الموقع الآن. يرجى المحاولة مرة أخرى بعد قليل.'
+      : 'We cannot open the site right now. Please try again shortly.',
     pauseRotation: ar ? 'إيقاف التدوير التلقائي' : 'Pause automatic rotation',
     resumeRotation: ar
       ? 'استئناف التدوير التلقائي'
@@ -25,7 +32,9 @@ export function nexusUi(locale: string) {
     nextTestimonial: ar ? 'الشهادة التالية' : 'Next testimonial',
     chooseTestimonial: ar ? 'اختر شهادة' : 'Choose testimonial',
     showTestimonial: ar ? 'عرض الشهادة' : 'Show testimonial',
-    fiveStars: ar ? 'تقييم بخمس نجوم' : 'Five star testimonial',
+    noPublishedTestimonials: ar
+      ? 'لا توجد شهادات منشورة.'
+      : 'No testimonials have been published.',
     previous: ar ? 'السابق' : 'Previous',
     next: ar ? 'التالي' : 'Next',
     open: ar ? 'افتح' : 'Open',
@@ -37,6 +46,24 @@ export function nexusUi(locale: string) {
     submissionUnavailable: ar
       ? 'إرسال الطلب غير متاح حاليًا. يرجى المحاولة مرة أخرى بعد قليل.'
       : 'Submission is not available right now. Please try again shortly.',
+    testimonialName: ar ? 'الاسم' : 'Name',
+    testimonialEmail: ar ? 'البريد الإلكتروني للعمل' : 'Business email',
+    testimonialRole: ar ? 'المسمى الوظيفي' : 'Role',
+    testimonialOrganization: ar ? 'المؤسسة' : 'Organization',
+    testimonialExperience: ar ? 'تجربتك مع Nodics' : 'Your Nodics moment',
+    shareTestimonial: ar ? 'مشاركة تجربتك' : 'Share testimonial',
+    testimonialInvitation: ar
+      ? 'أخبرنا عن تجربتك مع Nodics'
+      : 'Tell us about your experience with Nodics',
+    testimonialNote: ar
+      ? 'يمكنك البدء بوصف موجز لتجربتك.'
+      : 'Start with a short account of your experience.',
+    testimonialReview: ar
+      ? 'نراجع الشهادات قبل نشرها.'
+      : 'Testimonials are reviewed before publication.',
+    testimonialReceived: ar
+      ? 'شكرًا لك. استلمنا شهادتك للمراجعة.'
+      : 'Thank you. Your testimonial has been received for review.',
     requestReceived: ar ? 'تم استلام الطلب.' : 'Request received.',
     reference: ar ? 'المرجع:' : 'Reference:',
   };
@@ -51,11 +78,22 @@ export function useNexusUi() {
       ),
   );
 }
-/** Preserve the selected delivery locale on owner-provided internal article links. */
-export function nexusLocaleHref(href: string, locale: string): string {
-  if (!href.startsWith('/') || href.startsWith('//') || locale === 'en')
+/** Retains the selected public language on internal article links; explicit reader destinations take precedence. */
+export function nexusLocaleHref(href: string, locale?: string): string {
+  if (!href.startsWith('/') || href.startsWith('//')) return href;
+  const fallback =
+    typeof window === 'undefined'
+      ? ''
+      : nexusLocale('', window.location.search);
+  const selectedLocale = locale ?? fallback;
+  if (!selectedLocale || (locale === 'en' && !fallback)) return href;
+  const base = 'https://nexus.invalid';
+  const url = new URL(href, base);
+  if (
+    url.origin !== base ||
+    (locale === undefined && url.searchParams.has('lang'))
+  )
     return href;
-  const url = new URL(href, 'https://nexus.invalid');
-  url.searchParams.set('lang', locale);
+  url.searchParams.set('lang', selectedLocale);
   return url.pathname + url.search + url.hash;
 }

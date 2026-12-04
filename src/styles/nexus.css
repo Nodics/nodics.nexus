@@ -85,7 +85,7 @@ a {
   padding: 1rem clamp(1.25rem, 4vw, 4rem);
   border-bottom: 0;
   color: var(--white);
-  background: transparent;
+  background: rgb(17 20 24 / 76%);
   box-shadow: inset 0 -1px 0 rgb(245 196 0 / 65%);
   transition:
     min-height 250ms ease,
@@ -306,6 +306,7 @@ a {
   text-transform: uppercase;
 }
 .hero .eyebrow,
+.secondary-page-hero .eyebrow,
 .github-section .eyebrow,
 .contact-section .eyebrow {
   color: var(--gold);
@@ -6426,7 +6427,7 @@ a {
   .mobile-navigation-toggle {
     display: grid;
   }
-  .site-header nav {
+  .site-header #primary-navigation {
     position: fixed;
     top: calc(82px + 0.75rem);
     right: 1rem;
@@ -6453,16 +6454,16 @@ a {
       visibility 180ms ease;
     visibility: hidden;
   }
-  .site-header.is-scrolled nav {
+  .site-header.is-scrolled #primary-navigation {
     top: calc(68px + 0.75rem);
   }
-  .site-header nav.is-open {
+  .site-header #primary-navigation.is-open {
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0);
     visibility: visible;
   }
-  .site-header nav a,
+  .site-header #primary-navigation a,
   .site-header .nav-docs {
     display: block;
     padding: 0.95rem 1rem;
@@ -6470,10 +6471,10 @@ a {
     color: #f2f4f6;
     font-size: 0.95rem;
   }
-  .site-header nav a:last-child {
+  .site-header #primary-navigation a:last-child {
     border-bottom: 0;
   }
-  .site-header nav a::after {
+  .site-header #primary-navigation a::after {
     right: auto;
     bottom: 0.75rem;
     left: 1rem;
@@ -7439,9 +7440,17 @@ a {
   font-family: Arial, sans-serif;
 }
 @media (max-width: 850px) {
-  .site-language-navigation {
-    margin-inline-start: auto;
-    margin-inline-end: 1rem;
+  .site-header {
+    gap: clamp(0.25rem, 2vw, 1rem);
+  }
+  .site-header .site-language-navigation {
+    gap: 0.65rem;
+    margin-inline: 0;
+  }
+  .site-language-navigation a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 

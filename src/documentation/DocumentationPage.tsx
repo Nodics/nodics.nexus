@@ -1,3 +1,4 @@
+import { nexusLocaleHref } from '../runtime/nexusUi';
 import {
   useCallback,
   useEffect,
@@ -102,7 +103,7 @@ function inlineText(value: string): ReactNode {
     if (link) {
       const href = safeDocumentationUrl(link[2]);
       return href ? (
-        <a key={index} href={href}>
+        <a key={index} href={nexusLocaleHref(href)}>
           {link[1]}
         </a>
       ) : (
@@ -345,6 +346,81 @@ export function DocumentationPage({
     snapshot?.config === config && snapshot.path === path
       ? snapshot.state
       : { status: 'loading' };
+  const articleNavigation =
+    state.status === 'ready'
+      ? state.page.page.components.find(
+          (item) =>
+            item.active &&
+            item.renderer === 'documentation.component.navigation' &&
+            item.rendererContractVersion === 1,
+        )
+      : undefined;
+  const articleTemplateVersion =
+    state.status === 'ready'
+      ? state.page.page.templateContract.contractVersion
+      : undefined;
+  const entries = articleNavigation?.properties.items;
+  const routeOnly =
+    path !== source?.path &&
+    Array.isArray(entries) &&
+    entries.length === 1 &&
+    entries[0]?.route === path;
+  const [library, setLibrary] = useState<{
+    config: NexusRuntimeConfig;
+    site: string;
+    articlePath: string;
+    navigation: CmsComponentContract;
+  }>();
+  useEffect(() => {
+    if (!routeOnly || !source) return;
+    const controller = new AbortController();
+    void resolveCmsPage({
+      cmsBaseUrl: config.endpoints.cms,
+      enterpriseCode: config.enterpriseCode,
+      site: source.site,
+      path: source.path,
+      locale: config.defaultLocale,
+      channel: config.channel,
+      timeoutMs: config.requestTimeoutMs,
+      signal: controller.signal,
+    }).then(
+      (page) => {
+        if (
+          controller.signal.aborted ||
+          page.site !== source.site ||
+          page.path !== source.path ||
+          page.locale !== config.defaultLocale ||
+          page.channel !== config.channel ||
+          page.page.renderer !== 'documentation.page.article' ||
+          page.page.rendererContractVersion !== 1 ||
+          page.page.templateContract.renderer !==
+            'documentation.template.article' ||
+          page.page.templateContract.contractVersion !== articleTemplateVersion
+        )
+          return;
+        const navigation = page.page.components.find(
+          (item) =>
+            item.active &&
+            item.renderer === 'documentation.component.navigation' &&
+            item.rendererContractVersion === 1,
+        );
+        if (
+          navigation &&
+          navigationItems(navigation).some((item) => item.route === path)
+        )
+          setLibrary({
+            config,
+            site: source.site,
+            articlePath: path,
+            navigation,
+          });
+      },
+      () => {
+        // The current article keeps its independently approved navigation.
+      },
+    );
+    return () => controller.abort();
+  }, [articleTemplateVersion, config, path, routeOnly, source]);
   const articleScrollRef = useRef<HTMLElement>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
   const scrollToArticleAnchor = useCallback((hash: string) => {
@@ -475,7 +551,7 @@ export function DocumentationPage({
     return (
       <section className="page-state">
         <h1>Documentation page not found</h1>
-        <a className="button button-primary" href="/docs">
+        <a className="button button-primary" href={nexusLocaleHref('/docs')}>
           Back to Wiki
         </a>
       </section>
@@ -507,7 +583,7 @@ export function DocumentationPage({
         <section className="page-state" role="alert">
           <h1>Documentation unavailable</h1>
           <p>{state.message}</p>
-          <a className="button button-primary" href="/docs">
+          <a className="button button-primary" href={nexusLocaleHref('/docs')}>
             Back to Wiki
           </a>
         </section>
@@ -523,9 +599,13 @@ export function DocumentationPage({
         <h1>Incompatible documentation contract</h1>
       </section>
     );
-  const navigation = page.components.find(
-    (item) => item.renderer === 'documentation.component.navigation',
-  );
+  const navigation =
+    routeOnly &&
+    library?.config === config &&
+    library.site === source.site &&
+    library.articlePath === path
+      ? library.navigation
+      : articleNavigation;
   const article = page.components.find(
     (item) => item.renderer === 'documentation.component.article',
   );
@@ -593,7 +673,7 @@ export function DocumentationPage({
       .map((item) => (
         <a
           className={item.route === path ? 'active' : ''}
-          href={item.route}
+          href={nexusLocaleHref(item.route)}
           key={item.route}
         >
           {item.title}
@@ -614,7 +694,7 @@ export function DocumentationPage({
         aria-label="Documentation navigation"
         tabIndex={0}
       >
-        <a className="docs-back" href="/docs">
+        <a className="docs-back" href={nexusLocaleHref('/docs')}>
           ← Wiki home
         </a>
         <h2>{safeText(navigation?.properties.title) || source.title}</h2>
@@ -733,7 +813,7 @@ export function DocumentationPage({
         tabIndex={0}
       >
         <nav className="docs-breadcrumbs" aria-label="Documentation breadcrumb">
-          <a href="/docs">Wiki</a>
+          <a href={nexusLocaleHref('/docs')}>Wiki</a>
           <span>/</span>
           <span>{sectionTitle}</span>
           <span>/</span>
@@ -780,10 +860,14 @@ export function DocumentationPage({
           <nav className="docs-adjacent" aria-label="Adjacent documentation">
             <div>
               {previous ? (
-                <a href={previous.route}>← {previous.title}</a>
+                <a href={nexusLocaleHref(previous.route)}>← {previous.title}</a>
               ) : null}
             </div>
-            <div>{next ? <a href={next.route}>{next.title} →</a> : null}</div>
+            <div>
+              {next ? (
+                <a href={nexusLocaleHref(next.route)}>{next.title} →</a>
+              ) : null}
+            </div>
           </nav>
         ) : null}
       </article>

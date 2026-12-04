@@ -139,6 +139,8 @@ header item or submenu. About remains active for the Features section/page.
 
 ## Editorial renderer extension
 
+Homepage testimonials render only the current public Engagement projection for the selected Enterprise, region, channel and language. An empty or unavailable owner response leaves the section empty. CMS may author the heading and empty message. The testimonial owner controls attribution, quote and portrait permissions.
+
 Homepage News and Blog cards treat preview media as optional. An absent or failed
 image, including an unusable one-pixel preview, leaves the title, summary and article link readable without an empty frame
 or an additional empty focus target. Media failure never changes publication
@@ -155,7 +157,7 @@ The backend Nexus accelerator's `nexus.web` module demonstrates standard listing
 
 This README owns frontend contributor guidance; do not add a separate `docs/`
 tree. Published content authoring and business guidance are backend-owned. See
-[the Nexus content guide](../../nodics.ai/nodics.docs/docs/pages/applications/nexus-data-content-guide.md)
+[the Nexus content guide](../../nodics.ai/nodics.accelerators/modules/nexus/modules/nexus.web/data/docs-v001/records/documentation/nexus_webDocumentationComponentData.js#L22)
 and [the reference content module](../../nodics.ai/nodics.accelerators/modules/nexus/modules/nexus.web/README.md).
 
 The Nexus hero and shared content/card section heading renderers prefer the CMS-declared `title` property, including its resolved locale variant, and retain `heading` as the legacy source fallback. This aligns Axis-authored content with the existing localized type contract. Text remains React-escaped; renderer keys, host/Site admission and Online publication gates are unchanged.
@@ -165,21 +167,20 @@ count as delivered page heroes. A standard page uses its fallback banner only
 when no delivered hero is present, preventing duplicated H1 banners for pages
 created in Axis Designer. Page and template renderer admission remain separate.
 
-Public Blog and News links use one bounded slug segment. An exact published CMS
-page remains authoritative for its composition. Only a CMS route-not-found result
-on these registered paths hands off to the public Editorial owner; denied, failed
-or incompatible CMS reads never trigger that handoff. Host mapping supplies the
-Site and public bootstrap supplies the endpoint. The reader checks article identity,
-Site, locale, slug and content type, renders the exact published body, and retires
-old responses when scope changes. A missing or withdrawn article shows an explicit
-not-available state; service failures offer manual GET recovery. PublishedSiteShell
-reuses current host navigation, as for independently published documentation.
-Partners extend editorialRoutes/EditorialArticleView for route presentation without
-creating per-article CMS records, a browser publication registry or backend authority.
-A successful live Editorial detail response can shorten the story and clears old
-CMS story sections; body length is never a publication or freshness rule. Existing
-CMS-only detail content remains separately published CMS content when no live
-article is returned; it is not proof of an Editorial publication.
+Public Blog and News links use one bounded slug segment. Host mapping selects the
+Site, and public bootstrap supplies the Editorial Online endpoint. CMS supplies
+the published site shell. Editorial supplies the article title, summary and body,
+including when a published CMS page also exists at the article URL. A missing
+CMS route can use the site's published shell. Denied, failed or incompatible
+CMS responses retain their own error handling.
+
+The reader checks article identity, Site, locale, slug and content type.
+Live listings and homepage carousels show links only for matching Online
+articles. A withdrawal removes those links and shows an explicit unavailable
+state at the former URL. A failed delivery read offers manual retry. Switching
+scopes discards old responses. Independent CMS pages retain their own published
+content. Partners extend editorialRoutes and EditorialArticleView to change
+article presentation.
 
 Independent article pages request SiteShell's solid header presentation, reserving
 its height before the published navigation arrives. This keeps the existing
@@ -194,6 +195,6 @@ Published Nexus header content can supply `languages` entries (`locale`, `label`
 
 Carousel renderers expose keyboard-operable previous/next and persistent pause controls. Automatic rotation stops for the operating system reduced-motion preference, including preference changes during a visit. Cloned publication cards are inert, and unavailable live Editorial lists expose Retry instead of an empty-content claim. Article/listing round trips retain the selected delivery locale.
 The hero requests only the active slide image; inactive full-resolution images do not compete with initial content. Each slide keeps its governed Media reference and is fetched when selected.
-The documentation-area strip reuses the current published article for its own source and defers that source while the article is loading. It reads other pack roots independently and checks the root separately only if the article fails; source availability is never inferred from a route name. This avoids duplicate large Online delivery reads without adding a publication cache.
+The documentation-area strip reuses the current published article for its own source and defers that source while the article is loading. It reads other pack roots independently and checks the root separately only if the article fails; source availability is never inferred from a route name. An individually published article can carry a navigation component containing just that route. Its sidebar reads the same guide’s published homepage for the wider index, matching the site, route, locale, channel and renderer contract. If the library read fails the article and its own navigation remain available.
 
 Nested public content uses the same allowlisted renderer, version, channel and visibility checks as root content, in the saved child order. A hidden or incompatible parent cannot expose its children. Carousel renderers own their slides and are excluded from generic child rendering to prevent duplicates. Custom containers must declare this child ownership explicitly; `test/RendererRegistry.test.tsx` protects nested ordering and admission.
