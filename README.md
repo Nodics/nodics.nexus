@@ -206,4 +206,8 @@ The imported definition code identifies the form. Its current version has a
 separate record code. Submit the definition code and numeric version together
 and keep them in the retry identity. A missing, malformed or mismatched
 definition leaves submission unavailable. Static labels alone cannot enable
-submission. A guest acknowledgement confirms intake only.
+submission. A guest acknowledgement confirms intake only. Contact and Testimonial
+forms retain the text and retry key until Engagement returns a nonblank
+reference without conflicting evidence. Preserve that check when customizing
+the CMS wording. Only the owner decides verification or publication.
+See the two form recovery cases in [CmsPage](test/CmsPage.test.tsx).

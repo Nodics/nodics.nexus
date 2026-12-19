@@ -78,6 +78,27 @@ describe('Nexus runtime configuration', () => {
       },
     });
   });
+  it('rejects an Online address in an unconfirmed bootstrap', async () => {
+    const fetchMock = async (url: RequestInfo | URL) =>
+      new Response(
+        JSON.stringify(
+          String(url) === '/nexus-config.json'
+            ? input
+            : {
+                acknowledged: false,
+                data: {
+                  contractVersion: 1,
+                  clientContractVersion: 1,
+                  endpoints: { cms: 'http://localhost:4312/nodics/cms' },
+                  endpointRoles: { cms: 'ONLINE' },
+                },
+              },
+        ),
+      );
+    await expect(
+      loadNexusRuntimeConfig(undefined, fetchMock as typeof fetch),
+    ).rejects.toThrow(/could not be confirmed/u);
+  });
   it('rejects a Staged CMS endpoint even when Platform supplies a valid URL', async () => {
     const fetchMock = async (inputUrl: RequestInfo | URL) => {
       if (String(inputUrl) === '/nexus-config.json') {

@@ -1,3 +1,5 @@
+import { isNodicsResponse } from '../api/nodicsClient';
+
 export interface NexusHostMapping {
   readonly hosts: readonly string[];
   readonly siteCode: string;
@@ -131,8 +133,9 @@ function parsePublicBootstrapEndpoints(
   value: unknown,
   expectedVersion: number,
 ): NexusRuntimeEndpoints {
-  const envelope = record(value);
-  const data = record(envelope.data);
+  if (!isNodicsResponse(value))
+    throw new Error('Nexus public bootstrap could not be confirmed');
+  const data = record(value.data);
   if (
     data.contractVersion !== expectedVersion ||
     data.clientContractVersion !== expectedVersion

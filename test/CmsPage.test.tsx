@@ -486,6 +486,17 @@ describe('published contact and testimonial intake', () => {
           );
           if (submissions.length === 1)
             throw new Error('Acknowledgment interrupted');
+          if (submissions.length === 2)
+            return new Response(
+              JSON.stringify({ result: { referenceCode: ' ' } }),
+            );
+          if (submissions.length === 3)
+            return new Response(
+              JSON.stringify({
+                failed: true,
+                result: { referenceCode: 'stale' },
+              }),
+            );
           return new Response(
             JSON.stringify({ result: { referenceCode: 'accepted' } }),
           );
@@ -541,18 +552,23 @@ describe('published contact and testimonial intake', () => {
         `[name="${fieldName}"]`,
       )!;
       fireEvent.change(field, { target: { value: 'Original request' } });
-      fireEvent.submit(form);
-      await waitFor(() =>
-        expect(form).toHaveTextContent(/submission is not available/i),
-      );
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        fireEvent.submit(form);
+        await waitFor(() => {
+          expect(submissions).toHaveLength(attempt);
+          expect(form).toHaveTextContent(/submission is not available/i);
+          expect(form.querySelector('button[type="submit"]')).toBeEnabled();
+        });
+        expect(field.value).toBe('Original request');
+      }
       fireEvent.submit(form);
       await waitFor(() => expect(form).toHaveTextContent('accepted'));
       fireEvent.change(field, { target: { value: 'Next request' } });
       fireEvent.submit(form);
-      await waitFor(() => expect(submissions).toHaveLength(3));
+      await waitFor(() => expect(submissions).toHaveLength(5));
       expect(submissions[0]).toBeTruthy();
-      expect(submissions[0]).toBe(submissions[1]);
-      expect(submissions[2]).not.toBe(submissions[0]);
+      expect(new Set(submissions.slice(0, 4)).size).toBe(1);
+      expect(submissions[4]).not.toBe(submissions[0]);
     },
   );
 });

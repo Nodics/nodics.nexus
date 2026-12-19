@@ -25,6 +25,24 @@ function endpoint(baseUrl: string, path: string): URL {
   return new URL(path, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
 }
 
+/** Reject conflicting owner evidence before projecting public content or an intake receipt. */
+export function isNodicsResponse(
+  value: unknown,
+): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const body = value as Record<string, unknown>;
+  return (
+    body.success !== false &&
+    body.failed !== true &&
+    body.acknowledged !== false &&
+    !body.error &&
+    !(typeof body.code === 'string' && body.code.startsWith('ERR_')) &&
+    (body.errors === undefined ||
+      (Array.isArray(body.errors) && !body.errors.length)) &&
+    !('data' in body && 'result' in body)
+  );
+}
+
 export async function requestNodicsJson<T>(
   input: NodicsClientInput & {
     readonly path: string;
@@ -65,13 +83,15 @@ export async function requestNodicsJson<T>(
     );
     const payload: unknown = await response.json().catch(() => undefined);
     if (!response.ok) throw new NodicsApiError(response.status);
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload))
+    if (!isNodicsResponse(payload))
       throw new Error('Nodics API returned an invalid response envelope');
-    const envelope = payload as {
-      readonly data?: unknown;
-      readonly result?: unknown;
-    };
-    return (envelope.data ?? envelope.result ?? payload) as T;
+    return (
+      'data' in payload
+        ? payload.data
+        : 'result' in payload
+          ? payload.result
+          : payload
+    ) as T;
   } catch (error) {
     if (controller.signal.aborted) throw new Error('Nodics API timed out');
     throw error instanceof Error ? error : new Error('Nodics API failed');

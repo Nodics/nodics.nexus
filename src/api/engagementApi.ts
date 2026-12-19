@@ -1,4 +1,8 @@
-import { requestNodicsJson, type NodicsClientInput } from './nodicsClient';
+import {
+  isNodicsResponse,
+  requestNodicsJson,
+  type NodicsClientInput,
+} from './nodicsClient';
 
 export interface NexusTestimonial {
   readonly quote: string;
@@ -141,6 +145,19 @@ export async function getContactForm(
   return { code: input.definitionCode, fields, version: response.version };
 }
 
+/** Engagement assigns the public reference even on an idempotent retry. */
+function intakeReceipt<
+  T extends NexusContactSubmission | NexusTestimonialSubmission,
+>(value: T): T {
+  if (
+    !isNodicsResponse(value) ||
+    typeof value.referenceCode !== 'string' ||
+    !value.referenceCode.trim()
+  )
+    throw new Error('Engagement did not confirm receipt');
+  return value;
+}
+
 export async function submitContact(
   input: NodicsClientInput & {
     readonly idempotencyKey: string;
@@ -156,7 +173,7 @@ export async function submitContact(
     headers: { 'idempotency-key': input.idempotencyKey },
     method: 'POST',
     path: 'v0/public/contact-submissions',
-  });
+  }).then(intakeReceipt);
 }
 
 export async function submitTestimonialCandidate(
@@ -171,5 +188,5 @@ export async function submitTestimonialCandidate(
     headers: { 'idempotency-key': input.idempotencyKey },
     method: 'POST',
     path: 'v0/public/testimonial-candidates',
-  });
+  }).then(intakeReceipt);
 }

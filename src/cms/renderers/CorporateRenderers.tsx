@@ -1906,9 +1906,7 @@ export function ContactRenderer({ component }: Props) {
         contactAttempt.acknowledge(key);
         setSubmissionStatus('submitted');
         setSubmissionMessage(
-          submission.referenceCode
-            ? `${ui.requestReceived} ${ui.reference} ${submission.referenceCode}`
-            : ui.requestReceived,
+          `${ui.requestReceived} ${ui.reference} ${submission.referenceCode}`,
         );
         formElement.reset();
       })
@@ -1958,9 +1956,7 @@ export function ContactRenderer({ component }: Props) {
         testimonialAttempt.acknowledge(key);
         setTestimonialStatus('submitted');
         setTestimonialMessage(
-          submission.referenceCode
-            ? `${ui.testimonialReceived} ${ui.reference} ${submission.referenceCode}`
-            : ui.testimonialReceived,
+          `${ui.testimonialReceived} ${ui.reference} ${submission.referenceCode}`,
         );
         formElement.reset();
       })
