@@ -1732,7 +1732,7 @@ function useIntakeAttempt() {
     keyFor(
       endpoint: string,
       enterprise: string,
-      payload: Record<string, string>,
+      payload: Record<string, string | number>,
     ) {
       const fingerprint = JSON.stringify([endpoint, enterprise, payload]);
       if (!pending.current || pending.current.fingerprint !== fingerprint)
@@ -1765,12 +1765,12 @@ export function ContactRenderer({ component }: Props) {
     multiline?: unknown;
     required?: unknown;
   }>(p, 'formFields');
-  const [liveFormFields, setLiveFormFields] = useState<
-    readonly NexusContactFormField[]
-  >([]);
-  const [formStatus, setFormStatus] = useState<'idle' | 'ready' | 'failed'>(
-    'idle',
-  );
+  const [selection, setSelection] = useState<{
+    scope: string;
+    version: number;
+    fields: readonly NexusContactFormField[];
+  }>();
+  const [unavailableScope, setUnavailableScope] = useState<string>();
   const [submissionStatus, setSubmissionStatus] = useState<
     'idle' | 'submitting' | 'submitted' | 'failed'
   >('idle');
@@ -1783,30 +1783,35 @@ export function ContactRenderer({ component }: Props) {
   const engagementBaseUrl = runtime?.config.endpoints.engagement;
   const enterpriseCode = runtime?.config.enterpriseCode;
   const requestTimeoutMs = runtime?.config.requestTimeoutMs;
-  const formFields =
-    formStatus === 'ready' && liveFormFields.length
-      ? liveFormFields.map((field) => {
-          const copy = staticFormFields.find(
-            (candidate) => candidate.name === field.name,
-          );
-          return copy && typeof copy.label === 'string'
-            ? { ...field, label: copy.label }
-            : field;
-        })
-      : staticFormFields.map((field, index) => {
-          const name =
-            typeof field.name === 'string' ? field.name : `field-${index}`;
-          const type = typeof field.type === 'string' ? field.type : 'text';
-          return {
-            label: typeof field.label === 'string' ? field.label : name,
-            multiline: field.multiline === true || type === 'textarea',
-            name,
-            required:
-              field.required === true ||
-              ['contactEmail', 'email', 'message', 'subject'].includes(name),
-            type: type === 'email' || type === 'tel' ? type : 'text',
-          };
-        });
+  const formScope = JSON.stringify([
+    engagementBaseUrl,
+    enterpriseCode,
+    definitionCode,
+  ]);
+  const form = selection?.scope === formScope ? selection : undefined;
+  const formFields = form
+    ? form.fields.map((field) => {
+        const copy = staticFormFields.find(
+          (candidate) => candidate.name === field.name,
+        );
+        return copy && typeof copy.label === 'string'
+          ? { ...field, label: copy.label }
+          : field;
+      })
+    : staticFormFields.map((field, index) => {
+        const name =
+          typeof field.name === 'string' ? field.name : `field-${index}`;
+        const type = typeof field.type === 'string' ? field.type : 'text';
+        return {
+          label: typeof field.label === 'string' ? field.label : name,
+          multiline: field.multiline === true || type === 'textarea',
+          name,
+          required:
+            field.required === true ||
+            ['contactEmail', 'email', 'message', 'subject'].includes(name),
+          type: type === 'email' || type === 'tel' ? type : 'text',
+        };
+      });
 
   useEffect(() => {
     if (!engagementBaseUrl || !enterpriseCode || !requestTimeoutMs)
@@ -1821,19 +1826,42 @@ export function ContactRenderer({ component }: Props) {
     })
       .then((definition) => {
         if (controller.signal.aborted) return;
-        setLiveFormFields(definition?.fields || []);
-        setFormStatus('ready');
+        if (!definition?.version || definition.code !== definitionCode) {
+          setSelection(undefined);
+          setUnavailableScope(formScope);
+          return;
+        }
+        setUnavailableScope(undefined);
+        setSelection({
+          scope: formScope,
+          fields: definition.fields,
+          version: definition.version,
+        });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setFormStatus('failed');
+        if (!controller.signal.aborted) {
+          setSelection(undefined);
+          setUnavailableScope(formScope);
+        }
       });
     return () => controller.abort();
-  }, [definitionCode, engagementBaseUrl, enterpriseCode, requestTimeoutMs]);
+  }, [
+    definitionCode,
+    engagementBaseUrl,
+    enterpriseCode,
+    formScope,
+    requestTimeoutMs,
+  ]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const engagementEndpoint = runtime?.config.endpoints.engagement;
-    if (!runtime || !engagementEndpoint || submissionStatus === 'submitting') {
+    if (
+      !runtime ||
+      !form ||
+      !engagementEndpoint ||
+      submissionStatus === 'submitting'
+    ) {
       setSubmissionStatus('failed');
       setSubmissionMessage(ui.submissionUnavailable);
       return;
@@ -1848,6 +1876,8 @@ export function ContactRenderer({ component }: Props) {
       return '';
     };
     const payload = {
+      formDefinitionCode: definitionCode,
+      formVersion: form.version,
       contactEmail: value('contactEmail', 'email'),
       contactPhone: value('contactPhone', 'phone', 'telephone'),
       message: value('message', 'body', 'comments'),
@@ -2005,12 +2035,16 @@ export function ContactRenderer({ component }: Props) {
                 <div className="contact-form-action">
                   <button
                     type="submit"
-                    disabled={!runtime || submissionStatus === 'submitting'}
+                    disabled={
+                      !runtime || !form || submissionStatus === 'submitting'
+                    }
                   >
                     {text(p, 'formSubmitLabel', 'Send enquiry')}
                   </button>
                   <small aria-live="polite">
-                    {submissionMessage ||
+                    {(unavailableScope === formScope &&
+                      ui.submissionUnavailable) ||
+                      submissionMessage ||
                       (runtime
                         ? text(
                             p,

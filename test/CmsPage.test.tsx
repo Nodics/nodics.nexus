@@ -463,7 +463,7 @@ describe('published contact and testimonial intake', () => {
     fireEvent.submit(form);
     await waitFor(() =>
       expect(form).toHaveTextContent(
-        'شكرًا لك. استلمنا شهادتك للمراجعة. المرجع: browser-receipt',
+        'شكرًا لك. استلمنا ملاحظتك الخاصة. المرجع: browser-receipt',
       ),
     );
   });
@@ -492,7 +492,12 @@ describe('published contact and testimonial intake', () => {
         }
         return new Response(
           JSON.stringify({
-            result: { code: 'contact', structure: { fields: [] } },
+            result: {
+              code: 'nexus-contact-v1',
+              definitionCode: 'nexus-contact',
+              version: 1,
+              structure: { fields: [{ name: 'message', type: 'textarea' }] },
+            },
           }),
         );
       });
@@ -529,6 +534,9 @@ describe('published contact and testimonial intake', () => {
         screen.getByRole('heading', { name: 'Published heading' }),
       ).toBeVisible();
       const form = container.querySelector<HTMLFormElement>(selector)!;
+      await waitFor(() =>
+        expect(form.querySelector('button[type="submit"]')).toBeEnabled(),
+      );
       const field = form.querySelector<HTMLTextAreaElement>(
         `[name="${fieldName}"]`,
       )!;

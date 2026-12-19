@@ -59,11 +59,11 @@ export function nexusUi(locale: string) {
       ? 'يمكنك البدء بوصف موجز لتجربتك.'
       : 'Start with a short account of your experience.',
     testimonialReview: ar
-      ? 'نراجع الشهادات قبل نشرها.'
-      : 'Testimonials are reviewed before publication.',
+      ? 'تبقى ملاحظتك خاصة. إرسالها لا يعني الموافقة على نشرها.'
+      : 'Your note stays private. Sending it does not give permission to publish it.',
     testimonialReceived: ar
-      ? 'شكرًا لك. استلمنا شهادتك للمراجعة.'
-      : 'Thank you. Your testimonial has been received for review.',
+      ? 'شكرًا لك. استلمنا ملاحظتك الخاصة.'
+      : 'Thank you. We received your private note.',
     requestReceived: ar ? 'تم استلام الطلب.' : 'Request received.',
     reference: ar ? 'المرجع:' : 'Reference:',
   };

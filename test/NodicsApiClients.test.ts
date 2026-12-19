@@ -1,3 +1,4 @@
+import { nexusUi } from '../src/runtime/nexusUi';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -115,7 +116,8 @@ describe('Nodics Nexus API clients', () => {
       .fn()
       .mockImplementationOnce(() =>
         ok({
-          code: 'nexus-contact',
+          code: 'nexus-contact-v3',
+          definitionCode: 'nexus-contact',
           structure: {
             sections: [
               {
@@ -172,6 +174,8 @@ describe('Nodics Nexus API clients', () => {
         ...baseInput,
         idempotencyKey: 'contact-key-1',
         payload: {
+          formDefinitionCode: 'nexus-contact',
+          formVersion: 3,
           contactEmail: 'ada@example.com',
           message: 'Let us talk.',
           preferredChannel: 'EMAIL',
@@ -192,6 +196,8 @@ describe('Nodics Nexus API clients', () => {
       'contact-key-1',
     );
     expect(JSON.parse(String(request.body))).toMatchObject({
+      formDefinitionCode: 'nexus-contact',
+      formVersion: 3,
       contactEmail: 'ada@example.com',
       message: 'Let us talk.',
       subject: 'Nexus enquiry',
@@ -246,4 +252,9 @@ describe('Nodics Nexus API clients', () => {
       'http://localhost:4310/nodics/editorial/v0/delivery/types/NEWS/articles?siteCode=nexusCorporateSite&localeCode=en&channel=web&limit=6',
     );
   });
+});
+
+it('describes guest intake without claiming permission to publish', () => {
+  expect(nexusUi('en').testimonialReview).toContain('does not give permission');
+  expect(nexusUi('ar').testimonialReview).toContain('لا يعني الموافقة');
 });

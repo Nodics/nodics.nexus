@@ -198,3 +198,12 @@ The hero requests only the active slide image; inactive full-resolution images d
 The documentation-area strip reuses the current published article for its own source and defers that source while the article is loading. It reads other pack roots independently and checks the root separately only if the article fails; source availability is never inferred from a route name. An individually published article can carry a navigation component containing just that route. Its sidebar reads the same guide’s published homepage for the wider index, matching the site, route, locale, channel and renderer contract. If the library read fails the article and its own navigation remain available.
 
 Nested public content uses the same allowlisted renderer, version, channel and visibility checks as root content, in the saved child order. A hidden or incompatible parent cannot expose its children. Carousel renderers own their slides and are excluded from generic child rendering to prevent duplicates. Custom containers must declare this child ownership explicitly; `test/RendererRegistry.test.tsx` protects nested ordering and admission.
+
+## Contact form identity
+
+The Contact component reads the published form definition from Engagement.
+The imported definition code identifies the form. Its current version has a
+separate record code. Submit the definition code and numeric version together
+and keep them in the retry identity. A missing, malformed or mismatched
+definition leaves submission unavailable. Static labels alone cannot enable
+submission. A guest acknowledgement confirms intake only.

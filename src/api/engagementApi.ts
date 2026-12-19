@@ -128,19 +128,26 @@ export async function getContactForm(
       path: `v0/public/forms/${encodeURIComponent(input.definitionCode)}`,
     },
   );
-  if (!response) return undefined;
-  return {
-    code: text(response.definitionCode || response.code),
-    fields: fieldsFromStructure(response.structure),
-    version:
-      typeof response.version === 'number' ? response.version : undefined,
-  };
+  if (
+    !response ||
+    response.definitionCode !== input.definitionCode ||
+    typeof response.version !== 'number' ||
+    !Number.isSafeInteger(response.version) ||
+    response.version < 1
+  )
+    return undefined;
+  const fields = fieldsFromStructure(response.structure);
+  if (!fields.length) return undefined;
+  return { code: input.definitionCode, fields, version: response.version };
 }
 
 export async function submitContact(
   input: NodicsClientInput & {
     readonly idempotencyKey: string;
-    readonly payload: Record<string, string>;
+    readonly payload: Record<string, string | number> & {
+      readonly formDefinitionCode: string;
+      readonly formVersion: number;
+    };
   },
 ): Promise<NexusContactSubmission> {
   return requestNodicsJson<NexusContactSubmission>({
