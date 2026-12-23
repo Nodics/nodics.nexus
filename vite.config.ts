@@ -46,6 +46,7 @@ const bool = (env: Record<string, string>, name: string) => {
     throw new Error(`${name} must be true or false`);
   return value === 'true';
 };
+/** Prepare the Nexus public configuration from build inputs. */
 export function buildRuntimeConfig(
   env: Record<string, string>,
 ): NexusRuntimeConfig {
@@ -69,6 +70,7 @@ export function buildRuntimeConfig(
   });
 }
 
+/** Resolve environment values for the selected Nexus build. */
 export function resolveNexusEnv(
   loadedEnv: Record<string, string>,
   runtimeEnv: NodeJS.ProcessEnv = process.env,

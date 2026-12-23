@@ -111,6 +111,7 @@ function isSiteShellComponent(component: CmsComponentContract): boolean {
   );
 }
 
+/** Render the resolved public page with its configured CMS components. */
 export function CmsPage({
   config,
   mapping,

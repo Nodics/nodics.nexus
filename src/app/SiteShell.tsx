@@ -156,6 +156,7 @@ function activeNavigationFromPath(
 
 const emptyNavigation: readonly SiteShellLink[] = [];
 
+/** Wrap public page content with shared site navigation and branding. */
 export function SiteShell({
   axisBaseUrl,
   children,

@@ -1,3 +1,4 @@
+/** Render the site identity and home navigation. */
 export function Brand({
   href = '/',
   label = 'NODICS',

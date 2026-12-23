@@ -190,6 +190,7 @@ function BannerSlideContent({
   );
 }
 
+/** Render the visual and text for one published banner slide. */
 export function BannerSlideRenderer({ component }: Props) {
   const runtime = useOptionalNexusRuntimeConfig();
   const source = referenceImageSource(
@@ -226,6 +227,7 @@ export function BannerSlideRenderer({ component }: Props) {
   );
 }
 
+/** Display the hero image and heading for a public page. */
 export function PageHeroRenderer({ component }: Props) {
   const p = component.properties;
   const runtime = useOptionalNexusRuntimeConfig();
@@ -272,6 +274,7 @@ export function PageHeroRenderer({ component }: Props) {
   );
 }
 
+/** Present the supplied banner slides with navigation controls. */
 export function BannerCarouselRenderer({ component }: Props) {
   const ui = useNexusUi();
   const motion = useCarouselMotion();
@@ -415,6 +418,7 @@ export function BannerCarouselRenderer({ component }: Props) {
   );
 }
 
+/** Render the published body of a content section. */
 export function ContentRenderer({ component }: Props) {
   const ui = useNexusUi();
   const p = component.properties;
@@ -685,6 +689,7 @@ export function ContentRenderer({ component }: Props) {
   );
 }
 
+/** Present a collection of cards using the configured links and visuals. */
 export function CardsRenderer({ component }: Props) {
   const p = component.properties;
   const anchor = text(p, 'anchor');
@@ -882,6 +887,7 @@ export function CardsRenderer({ component }: Props) {
   );
 }
 
+/** Render the technologies described by the published section. */
 export function TechnologyRenderer({ component }: Props) {
   return (
     <section
@@ -915,6 +921,7 @@ export function TechnologyRenderer({ component }: Props) {
   );
 }
 
+/** Present the repository information and links supplied for the GitHub section. */
 export function GithubRenderer({ component }: Props) {
   const p = component.properties;
   const repositories = items<{
@@ -1010,6 +1017,7 @@ export function GithubRenderer({ component }: Props) {
   );
 }
 
+/** Render public testimonials in the configured section. */
 export function TestimonialsRenderer({ component }: Props) {
   const motion = useCarouselMotion();
   const ui = useNexusUi();
@@ -1713,11 +1721,13 @@ function EditorialCarousel({
   );
 }
 
+/** Present the available Online News articles in a carousel. */
 export function NewsCarouselRenderer({ component }: Props) {
   if (!useOptionalNexusRuntimeConfig()) return null;
   return <EditorialCarousel component={component} variant="news" />;
 }
 
+/** Present the available Online Blog articles in a carousel. */
 export function BlogCarouselRenderer({ component }: Props) {
   if (!useOptionalNexusRuntimeConfig()) return null;
   return <EditorialCarousel component={component} variant="blogs" />;
@@ -1745,6 +1755,7 @@ function useIntakeAttempt() {
   };
 }
 
+/** Render the public contact fields and report submission feedback. */
 export function ContactRenderer({ component }: Props) {
   const ui = useNexusUi();
   const p = component.properties;

@@ -106,6 +106,7 @@ function ProductPortfolioEntry({
     </article>
   );
 }
+/** Show the products configured for the portfolio section. */
 export function ProductPortfolioRenderer({ component }: Props) {
   return text(component.properties, 'mode') === 'compact' ? (
     <ProductShowcaseRenderer component={component} />
@@ -490,6 +491,7 @@ function ProductTour({ p }: { readonly p: Properties }) {
     </section>
   );
 }
+/** Render the narrative and visuals for a product feature. */
 export function ProductStoryRenderer({ component }: Props) {
   const p = component.properties;
   return (

@@ -47,6 +47,7 @@ function shellFooterGroup(value: unknown): SiteShellFooterGroup | undefined {
   return Object.freeze({ title, links });
 }
 
+/** Extract the shell settings contributed by the resolved page. */
 export function siteShellFromPage(
   page: CmsResolvedPageContract,
 ): SiteShellContent | undefined {

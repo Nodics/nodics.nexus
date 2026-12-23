@@ -327,6 +327,7 @@ function documentationLink(value: unknown) {
   return title && route.startsWith('/docs') ? { title, route } : undefined;
 }
 
+/** Select the appropriate documentation reader for the active route. */
 export function DocumentationPage({
   config,
   embedded = false,

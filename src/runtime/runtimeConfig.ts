@@ -51,6 +51,7 @@ function nonNegativeInteger(value: unknown, field: string): number {
   return Number(value);
 }
 
+/** Validate public host, site and endpoint settings before use. */
 export function parseNexusRuntimeConfig(value: unknown): NexusRuntimeConfig {
   const candidate = record(value);
   const parsedAxisUrl = new URL(
@@ -159,6 +160,7 @@ function parsePublicBootstrapEndpoints(
   });
 }
 
+/** Fetch startup information from the public application endpoint. */
 export async function loadNexusPublicBootstrap(
   config: NexusRuntimeConfig,
   signal?: AbortSignal,
@@ -209,6 +211,7 @@ export async function loadNexusPublicBootstrap(
   }
 }
 
+/** Select the site mapping for the current host. */
 export function resolveHostMapping(
   config: NexusRuntimeConfig,
   hostname: string,
@@ -221,6 +224,7 @@ export function resolveHostMapping(
   return mapping;
 }
 
+/** Load and validate public runtime settings for this browser. */
 export async function loadNexusRuntimeConfig(
   signal?: AbortSignal,
   fetchImplementation: typeof fetch = fetch,

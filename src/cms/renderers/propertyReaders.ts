@@ -1,6 +1,8 @@
 export type Properties = Readonly<Record<string, unknown>>;
+/** Extract a text property for a CMS renderer. */
 export const text = (properties: Properties, key: string, fallback = '') =>
   typeof properties[key] === 'string' ? String(properties[key]) : fallback;
+/** Read the child items supplied by a content component. */
 export const items = <T extends Record<string, unknown>>(
   properties: Properties,
   key: string,
@@ -10,6 +12,7 @@ export const items = <T extends Record<string, unknown>>(
         (item) => item && typeof item === 'object' && !Array.isArray(item),
       )
     : [];
+/** Collect string values from a CMS property. */
 export const strings = (
   properties: Properties,
   key: string,
@@ -19,6 +22,7 @@ export const strings = (
         (item): item is string => typeof item === 'string',
       )
     : [];
+/** Reject unsafe or malformed destinations before constructing a public link. */
 export const safeHref = (value: string): string | undefined => {
   if (
     value !== value.trim() ||

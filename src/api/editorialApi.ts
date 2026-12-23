@@ -146,6 +146,7 @@ function article(value: unknown): NexusEditorialArticle | undefined {
   };
 }
 
+/** Request the public Editorial snapshot for an article, respecting withdrawal. */
 export async function getEditorialArticle(
   input: NodicsClientInput & {
     readonly siteCode: string;
@@ -168,6 +169,7 @@ export async function getEditorialArticle(
   return article(response);
 }
 
+/** Retrieve published articles for the requested site and language. */
 export async function listEditorialArticles(
   input: NodicsClientInput & {
     readonly siteCode: string;

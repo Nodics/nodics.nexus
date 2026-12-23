@@ -19,6 +19,7 @@ export const documentationRoutes = [
   },
 ] as const;
 
+/** Map the reader path to its documentation source. */
 export function documentationSourceForPath(path: string) {
   if (path === '/docs') return documentationRoutes[0];
   return documentationRoutes.find(
@@ -26,6 +27,7 @@ export function documentationSourceForPath(path: string) {
   );
 }
 
+/** Recognize paths served by the API documentation reader. */
 export function isApiDocumentationPath(path: string) {
   return path === '/docs/api' || path === '/docs/swaggers';
 }

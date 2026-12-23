@@ -1,3 +1,4 @@
+/** Resolve an image from its published reference. */
 export const referenceImageSource = (
   code: string,
   cmsBaseUrl?: string,
@@ -17,6 +18,7 @@ export const referenceImageSource = (
   return undefined;
 };
 
+/** Build the Media delivery source for a valid asset code. */
 export const mediaImageSource = (
   code: string,
   cmsBaseUrl?: string,

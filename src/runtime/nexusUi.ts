@@ -68,6 +68,7 @@ export function nexusUi(locale: string) {
     reference: ar ? 'المرجع:' : 'Reference:',
   };
 }
+/** Read the site’s current interface copy and language controls. */
 export function useNexusUi() {
   const runtime = useOptionalNexusRuntimeConfig();
   return nexusUi(

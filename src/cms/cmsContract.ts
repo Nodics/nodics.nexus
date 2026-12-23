@@ -101,6 +101,7 @@ function components(
   );
 }
 
+/** Check the CMS response before exposing its page and component data. */
 export function parseCmsResolvedPage(value: unknown): CmsResolvedPageContract {
   if (!isRecord(value) || value.contractVersion !== 0 || !isRecord(value.page))
     throw new Error('CMS returned an incompatible page contract');

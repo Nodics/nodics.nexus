@@ -101,6 +101,7 @@ function fieldsFromStructure(
     });
 }
 
+/** Read testimonials admitted for public display. */
 export async function listTestimonials(
   input: NodicsClientInput & {
     readonly locale: string;
@@ -123,6 +124,7 @@ export async function listTestimonials(
     .filter((item): item is NexusTestimonial => Boolean(item));
 }
 
+/** Request the public fields and constraints for the contact form. */
 export async function getContactForm(
   input: NodicsClientInput & { readonly definitionCode: string },
 ): Promise<NexusContactFormDefinition | undefined> {
@@ -158,6 +160,7 @@ function intakeReceipt<
   return value;
 }
 
+/** Submit a contact request to the configured Engagement receiver. */
 export async function submitContact(
   input: NodicsClientInput & {
     readonly idempotencyKey: string;
@@ -176,6 +179,7 @@ export async function submitContact(
   }).then(intakeReceipt);
 }
 
+/** Send a testimonial for moderation without publishing it directly. */
 export async function submitTestimonialCandidate(
   input: NodicsClientInput & {
     readonly idempotencyKey: string;

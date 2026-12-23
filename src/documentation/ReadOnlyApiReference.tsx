@@ -190,6 +190,7 @@ function parseOperations(document: unknown): {
   };
 }
 
+/** Display an API specification without interactive request execution. */
 export function ReadOnlyApiReference({
   config,
 }: {

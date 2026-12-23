@@ -63,6 +63,7 @@ const registry: Readonly<Record<string, Renderer>> = Object.freeze({
   'nexus.editorial.series': EditorialSeriesRenderer,
 });
 
+/** Select a registered Nexus renderer for the supplied CMS component. */
 export function CmsComponentRenderer({
   component,
   channel,

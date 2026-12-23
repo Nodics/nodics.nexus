@@ -8,6 +8,7 @@ export function nexusLocale(defaultLocale: string, search: string): string {
     return defaultLocale;
   }
 }
+/** Choose the text direction for the current locale. */
 export function localeDirection(locale: string): 'rtl' | 'ltr' {
   try {
     return ['Arab', 'Hebr', 'Thaa', 'Nkoo', 'Adlm', 'Rohg', 'Syrc'].includes(

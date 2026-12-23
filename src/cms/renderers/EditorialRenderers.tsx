@@ -443,10 +443,12 @@ const Listing = ({
   );
 };
 
+/** List published editorial entries for the current section. */
 export function EditorialListingRenderer(props: Props) {
   return <Listing {...props} />;
 }
 
+/** Present an article summary and its reader link. */
 export function EditorialCardRenderer({ component }: Props) {
   const runtime = useOptionalNexusRuntimeConfig();
   const route = articleReference(component);
@@ -472,26 +474,32 @@ export function EditorialCardRenderer({ component }: Props) {
   );
 }
 
+/** Display the featured published article. */
 export function EditorialFeaturedRenderer(props: Props) {
   return <Listing {...props} className="editorial-featured" />;
 }
 
+/** Show the most recent articles available to the reader. */
 export function EditorialLatestRenderer(props: Props) {
   return <Listing {...props} className="editorial-latest" />;
 }
 
+/** Render editorial categories and topic navigation. */
 export function EditorialTaxonomyRenderer(props: Props) {
   return <Listing {...props} className="editorial-taxonomy" />;
 }
 
+/** Present the author information supplied for publication. */
 export function EditorialAuthorRenderer(props: Props) {
   return <Listing {...props} className="editorial-author" />;
 }
 
+/** Offer related published articles for the current reader context. */
 export function EditorialRelatedRenderer(props: Props) {
   return <Listing {...props} className="editorial-related" />;
 }
 
+/** Display the articles associated with the selected series. */
 export function EditorialSeriesRenderer(props: Props) {
   return <Listing {...props} className="editorial-series" />;
 }
@@ -509,6 +517,7 @@ function articleReference(component: CmsComponentContract) {
   );
 }
 
+/** Present the selected public article and its published metadata. */
 export function EditorialDetailRenderer({ component }: Props) {
   const runtime = useOptionalNexusRuntimeConfig();
   const route =

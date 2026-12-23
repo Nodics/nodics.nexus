@@ -42,6 +42,7 @@ function SolutionFlow({ solution }: { readonly solution: Properties }) {
   );
 }
 
+/** Present the solutions defined for the public page. */
 export function SolutionsRenderer({
   component,
 }: {

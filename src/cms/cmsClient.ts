@@ -36,6 +36,7 @@ export class CmsPageDeliveryError extends Error {
   }
 }
 
+/** Request the page matching the public site, route and locale. */
 export async function resolveCmsPage(
   input: ResolveCmsPageInput,
   fetchImplementation: typeof fetch = fetch,

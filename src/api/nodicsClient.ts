@@ -43,6 +43,7 @@ export function isNodicsResponse(
   );
 }
 
+/** Request a JSON response through the configured public API and surface failures. */
 export async function requestNodicsJson<T>(
   input: NodicsClientInput & {
     readonly path: string;
