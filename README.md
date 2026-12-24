@@ -27,6 +27,8 @@ configuration diagnostics. Retry reloads public configuration and revalidates th
 deployment host mapping before CMS delivery; it does not substitute business
 content, cached endpoints or another Site. Pending work is cancelled on unmount.
 CMS delivery retains its own explicit retry and page-not-found handling.
+If a keyboard retry fails again, Nexus restores focus to the replacement button
+unless the visitor moved to another control while waiting.
 These neutral offline fallbacks belong to the frontend because published copy
 cannot be fetched during an outage; normal page copy remains CMS-owned.
 `test/NexusBootstrap.test.tsx` and `test/CmsPage.test.tsx` cover recovery, diagnostic

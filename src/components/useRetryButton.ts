@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /**
  * Restores keyboard focus when a failed owner read replaces its Retry button.
@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'react';
 export function useRetryButton(loading: boolean, retry: () => void) {
   const button = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
-  useEffect(() => {
+  // A passive effect from the previous failure can consume a new retry's focus request.
+  useLayoutEffect(() => {
     if (loading || !restoreFocus.current) return;
     restoreFocus.current = false;
     if (document.activeElement === document.body) button.current?.focus();
