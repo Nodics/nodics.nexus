@@ -216,7 +216,9 @@ See the two form recovery cases in [CmsPage](test/CmsPage.test.tsx).
 
 Framework and Axis are built in. Select each additional published site through
 `documentationSources` in the deployment's Nexus runtime JSON. For Vite use
-`NEXUS_DOCUMENTATION_SOURCES` as shown in `.env.example`. Each entry supplies
+`NEXUS_DOCUMENTATION_SOURCES` as shown in `.env.example`. Keep the JSON array
+on one line without outer quotes in that file. GitHub Actions preserves those
+quotes when it copies values into `GITHUB_ENV`. Each entry supplies
 a unique site, a path such as `/docs/retailer` and a fallback title. The
 reference deployment selects Kickoff. Only verified Online responses enable
 links. Query parameters and returned page content cannot register a destination.
