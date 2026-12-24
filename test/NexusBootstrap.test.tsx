@@ -53,6 +53,13 @@ const config: NexusRuntimeConfig = {
   channel: 'web',
   clientContractVersion: 1,
   requestTimeoutMs: 5000,
+  documentationSources: [
+    {
+      path: '/docs/nodics-kickoff',
+      site: 'kickoffDocumentationSite',
+      title: 'Nodics Kickoff',
+    },
+  ],
   hostMappings: [],
 };
 

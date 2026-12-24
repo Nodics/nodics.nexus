@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocumentationSourceNavigation } from '../../src/documentation/DocumentationSourceNavigation';
 import {
   documentationRoutes,
+  parseDocumentationSources,
   documentationSourceForPath,
 } from '../../src/documentation/documentationRoutes';
 import { resolveCmsPage } from '../../src/cms/cmsClient';
@@ -25,6 +26,13 @@ const config: NexusRuntimeConfig = {
   channel: 'web',
   clientContractVersion: 1,
   requestTimeoutMs: 5000,
+  documentationSources: [
+    {
+      path: '/docs/nodics-kickoff',
+      site: 'kickoffDocumentationSite',
+      title: 'Nodics Kickoff',
+    },
+  ],
   hostMappings: [],
 };
 function page(site: string, path: string): CmsResolvedPageContract {
@@ -223,4 +231,27 @@ describe('documentation source strip', () => {
       documentationSourceForPath('/docs/nodics-axis-other'),
     ).toBeUndefined();
   });
+});
+
+it('selects an additional site only from the deployment and rejects ambiguous paths', () => {
+  const route = {
+    path: '/docs/retailer',
+    site: 'retailerHelp',
+    title: 'Retailer',
+  };
+  const selected = parseDocumentationSources([route]);
+  expect(documentationSourceForPath('/docs/retailer/help', selected)).toEqual(
+    route,
+  );
+  expect(documentationSourceForPath('/docs/retailer/help')).toBeUndefined();
+  expect(documentationSourceForPath('/docs/nodics-kickoff')).toBeUndefined();
+  for (const path of [
+    '/docs/framework',
+    '/docs/swaggers',
+    '/docs/api',
+    '/docs/../api',
+    'https://example.org',
+  ])
+    expect(() => parseDocumentationSources([{ ...route, path }])).toThrow();
+  expect(() => parseDocumentationSources([route, route])).toThrow();
 });

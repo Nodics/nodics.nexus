@@ -337,7 +337,10 @@ export function DocumentationPage({
   readonly embedded?: boolean;
   readonly path: string;
 }) {
-  const source = useMemo(() => documentationSourceForPath(path), [path]);
+  const source = useMemo(
+    () => documentationSourceForPath(path, config.documentationSources),
+    [path, config.documentationSources],
+  );
   const [snapshot, setSnapshot] = useState<{
     config: NexusRuntimeConfig;
     path: string;

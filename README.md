@@ -69,8 +69,8 @@ navigation and article panels with independent, keyboard-accessible scrolling,
 similar to Axis. On narrow screens the article follows the page flow and the
 navigation has a bounded scroll area.
 
-The documentation-area strip links Framework, Axis, Kickoff and Swagger on the
-gateway, article pages and API reader. It reuses the supported reader route-to-Site
+The documentation-area strip links Framework, Axis, selected additional sites
+and Swagger on the gateway, article pages and API reader. It reuses the supported reader route-to-Site
 bindings in `src/documentation/documentationRoutes.ts`; these bindings are not a
 second publication catalogue. `DocumentationSourceNavigation` takes pack titles
 and availability from public Online CMS responses, reuses the current article's
@@ -211,3 +211,12 @@ forms retain the text and retry key until Engagement returns a nonblank
 reference without conflicting evidence. Preserve that check when customizing
 the CMS wording. Only the owner decides verification or publication.
 See the two form recovery cases in [CmsPage](test/CmsPage.test.tsx).
+
+### Additional documentation sites
+
+Framework and Axis are built in. Select each additional published site through
+`documentationSources` in the deployment's Nexus runtime JSON. For Vite use
+`NEXUS_DOCUMENTATION_SOURCES` as shown in `.env.example`. Each entry supplies
+a unique site, a path such as `/docs/retailer` and a fallback title. The
+reference deployment selects Kickoff. Only verified Online responses enable
+links. Query parameters and returned page content cannot register a destination.

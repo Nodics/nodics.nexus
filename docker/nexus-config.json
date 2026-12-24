@@ -6,6 +6,13 @@
   "channel": "web",
   "clientContractVersion": 1,
   "requestTimeoutMs": 10000,
+  "documentationSources": [
+    {
+      "path": "/docs/nodics-kickoff",
+      "site": "kickoffDocumentationSite",
+      "title": "Nodics Kickoff"
+    }
+  ],
   "hostMappings": [
     {
       "hosts": ["localhost", "127.0.0.1"],

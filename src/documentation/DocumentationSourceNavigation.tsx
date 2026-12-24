@@ -44,7 +44,10 @@ export function DocumentationSourceNavigation({
   readonly currentPage?: CmsResolvedPageContract;
   readonly currentPageLoading?: boolean;
 }) {
-  const activeSource = documentationSourceForPath(path);
+  const activeSource = documentationSourceForPath(
+    path,
+    config.documentationSources,
+  );
   const delegatedSite =
     currentPage?.site || (currentPageLoading ? activeSource?.site : undefined);
   const [attempt, setAttempt] = useState(0);
@@ -69,7 +72,10 @@ export function DocumentationSourceNavigation({
       observations.current = { config, attempt, sources: {} };
     const observed = observations.current;
     const controller = new AbortController();
-    for (const source of documentationRoutes) {
+    for (const source of [
+      ...documentationRoutes,
+      ...(config.documentationSources ?? []),
+    ]) {
       if (source.site === delegatedSite || observed.sources[source.site])
         continue;
       void (async () => {
@@ -122,29 +128,31 @@ export function DocumentationSourceNavigation({
         aria-label="Documentation areas"
         className="docs-source-navigation-links"
       >
-        {documentationRoutes.map((source) => {
-          const state =
-            currentPage?.site === source.site
-              ? publishedSource(currentPage)
-              : sources[source.site];
-          const title = state?.title || source.title;
-          return state?.available ? (
-            <a
-              key={source.site}
-              href={nexusLocaleHref(source.path)}
-              aria-current={
-                activeSource?.site === source.site ? 'page' : undefined
-              }
-            >
-              {title}
-            </a>
-          ) : (
-            <span key={source.site} aria-disabled="true">
-              {title}
-              <small>{state ? 'Unavailable' : 'Checking publication…'}</small>
-            </span>
-          );
-        })}
+        {[...documentationRoutes, ...(config.documentationSources ?? [])].map(
+          (source) => {
+            const state =
+              currentPage?.site === source.site
+                ? publishedSource(currentPage)
+                : sources[source.site];
+            const title = state?.title || source.title;
+            return state?.available ? (
+              <a
+                key={source.site}
+                href={nexusLocaleHref(source.path)}
+                aria-current={
+                  activeSource?.site === source.site ? 'page' : undefined
+                }
+              >
+                {title}
+              </a>
+            ) : (
+              <span key={source.site} aria-disabled="true">
+                {title}
+                <small>{state ? 'Unavailable' : 'Checking publication…'}</small>
+              </span>
+            );
+          },
+        )}
         <a
           href={nexusLocaleHref('/docs/swaggers')}
           aria-current={isApiDocumentationPath(path) ? 'page' : undefined}

@@ -58,6 +58,9 @@ export function buildRuntimeConfig(
     channel: required(env, 'NEXUS_CHANNEL'),
     clientContractVersion: nonNegative(env, 'NEXUS_CLIENT_CONTRACT_VERSION'),
     requestTimeoutMs: positive(env, 'NEXUS_REQUEST_TIMEOUT_MS'),
+    documentationSources: env.NEXUS_DOCUMENTATION_SOURCES
+      ? JSON.parse(env.NEXUS_DOCUMENTATION_SOURCES)
+      : undefined,
     hostMappings: [
       {
         hosts: required(env, 'NEXUS_CORPORATE_HOSTS')

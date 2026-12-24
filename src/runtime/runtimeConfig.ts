@@ -1,3 +1,7 @@
+import {
+  type DocumentationSource,
+  parseDocumentationSources,
+} from '../documentation/documentationRoutes';
 import { isNodicsResponse } from '../api/nodicsClient';
 
 export interface NexusHostMapping {
@@ -15,6 +19,7 @@ export interface NexusRuntimeEndpoints {
 }
 
 export interface NexusRuntimeConfig {
+  readonly documentationSources?: readonly DocumentationSource[];
   readonly axisBaseUrl: string;
   readonly platformBaseUrl: string;
   readonly endpoints: NexusRuntimeEndpoints;
@@ -118,6 +123,13 @@ export function parseNexusRuntimeConfig(value: unknown): NexusRuntimeConfig {
       candidate.requestTimeoutMs,
       'requestTimeoutMs',
     ),
+    ...(candidate.documentationSources === undefined
+      ? {}
+      : {
+          documentationSources: parseDocumentationSources(
+            candidate.documentationSources,
+          ),
+        }),
     hostMappings: Object.freeze(hostMappings),
   });
 }
